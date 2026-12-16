@@ -1,5 +1,6 @@
 ﻿require("dotenv").config();
 const express = require("express");
+const path = require("path");
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
@@ -12,8 +13,13 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+app.get("/health", (req, res) => {
   res.json({
     status: "API is running",
     endpoints: [
