@@ -184,7 +184,7 @@ describe("User task API", () => {
 
 describe("Task editing and deadlines", () => {
   async function authToken() {
-    const username = unique("deadline-user"), email = username + "@example.com";
+    const username = unique("due"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
     const login = await request(app).post("/auth/login").send({ email, password: "123456" });
     return login.body.token;
