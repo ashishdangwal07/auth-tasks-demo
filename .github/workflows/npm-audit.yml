@@ -1,0 +1,53 @@
+name: npm Security Audit
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Inspect npm dependency vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run npm audit and save full report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-report.json || AUDIT_EXIT=$?
+          node -e '
+            const fs = require("fs");
+            const report = JSON.parse(fs.readFileSync("npm-audit-report.json", "utf8"));
+            console.log("Vulnerability summary:");
+            console.log(JSON.stringify(report.metadata?.vulnerabilities ?? {}, null, 2));
+            console.log("\\nAffected packages:");
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log("- " + name + ": " + item.severity + " (direct: " + item.isDirect + ")");
+              for (const via of item.via ?? []) {
+                if (typeof via === "object") console.log("  Advisory: " + via.title + " | range: " + via.range);
+              }
+              console.log("  Fix available: " + JSON.stringify(item.fixAvailable));
+            }
+          '
+          echo "npm audit exit code: ${AUDIT_EXIT:-0}"
+
+      - name: Upload complete audit report
+        if: always() && hashFiles("npm-audit-report.json") != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit-report.json
+          retention-days: 7
