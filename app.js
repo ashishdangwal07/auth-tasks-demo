@@ -79,7 +79,10 @@ const userTaskColumns = db.prepare("PRAGMA table_info(user_tasks)").all();
 if (!userTaskColumns.some((column) => column.name === "category")) {
   db.exec("ALTER TABLE user_tasks ADD COLUMN category TEXT NOT NULL DEFAULT 'General'");
 }
-if (!userTaskColumns.some((column) => column.name === "sort_order")) db.exec("ALTER TABLE user_tasks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0");
+if (!userTaskColumns.some((column) => column.name === "sort_order")) {
+  db.exec("ALTER TABLE user_tasks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0");
+  db.exec("UPDATE user_tasks SET sort_order = (SELECT COUNT(*) FROM user_tasks AS newer WHERE newer.user_id = user_tasks.user_id AND (newer.created_at > user_tasks.created_at OR (newer.created_at = user_tasks.created_at AND newer.id > user_tasks.id)))");
+}
 if (!userTaskColumns.some((column) => column.name === "reminder_at")) db.exec("ALTER TABLE user_tasks ADD COLUMN reminder_at TEXT");
 db.prepare('CREATE INDEX IF NOT EXISTS idx_user_tasks_user_id ON user_tasks(user_id)').run();
 
@@ -216,8 +219,8 @@ app.post("/api/tasks", requireAuth, [
 ], (req, res) => {
   const errors = validationResult(req); if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
   const { title, priority = "medium", dueDate = null, category = "General", reminderAt = null } = req.body;
-  const nextOrder = db.prepare("SELECT COALESCE(MAX(sort_order),-1)+1 AS next FROM user_tasks WHERE user_id=?").get(req.user.id).next;
-  const result = db.prepare("INSERT INTO user_tasks (user_id,title,priority,due_date,category,reminder_at,sort_order) VALUES (?,?,?,?,?,?,?)").run(req.user.id,title,priority,dueDate,category.trim() || "General",reminderAt,nextOrder);
+  db.prepare("UPDATE user_tasks SET sort_order = sort_order + 1 WHERE user_id=?").run(req.user.id);
+  const result = db.prepare("INSERT INTO user_tasks (user_id,title,priority,due_date,category,reminder_at,sort_order) VALUES (?,?,?,?,?,?,0)").run(req.user.id,title,priority,dueDate,category.trim() || "General",reminderAt);
   const task = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,reminder_at AS reminderAt,sort_order AS sortOrder,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(result.lastInsertRowid,req.user.id);
   res.status(201).json({ task });
 });
