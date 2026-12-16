@@ -37,6 +37,12 @@ jobs:
           const report = JSON.parse(fs.readFileSync('npm-audit-after.json', 'utf8'));
           console.log('Fresh npm audit summary:', report.metadata?.vulnerabilities ?? 'No metadata');
           NODE
+      - name: Upload fresh audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-after
+          path: npm-audit-after.json
+          if-no-files-found: error
       - name: Commit dependency manifest and lockfile
         run: |
           git config user.name "github-actions[bot]"
