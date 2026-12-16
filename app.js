@@ -215,8 +215,9 @@ app.post("/api/tasks", requireAuth, [
   body("reminderAt").optional({ values: "null" }).isISO8601().withMessage("Reminder must be a valid date and time")
 ], (req, res) => {
   const errors = validationResult(req); if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-  const { title, priority = "medium", dueDate = null, category = "General" } = req.body;
-  const result = db.prepare("INSERT INTO user_tasks (user_id,title,priority,due_date,category) VALUES (?,?,?,?,?)").run(req.user.id,title,priority,dueDate,category.trim() || "General");
+  const { title, priority = "medium", dueDate = null, category = "General", reminderAt = null } = req.body;
+  const nextOrder = db.prepare("SELECT COALESCE(MAX(sort_order),-1)+1 AS next FROM user_tasks WHERE user_id=?").get(req.user.id).next;
+  const result = db.prepare("INSERT INTO user_tasks (user_id,title,priority,due_date,category,reminder_at,sort_order) VALUES (?,?,?,?,?,?,?)").run(req.user.id,title,priority,dueDate,category.trim() || "General",reminderAt,nextOrder);
   const task = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,reminder_at AS reminderAt,sort_order AS sortOrder,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(result.lastInsertRowid,req.user.id);
   res.status(201).json({ task });
 });
