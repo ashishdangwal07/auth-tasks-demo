@@ -108,6 +108,17 @@
 .dashboard .task{border-radius:13px;min-width:0}
 .dashboard .task-actions button{min-height:32px;min-width:34px}
 .dashboard .empty{padding:20px 14px;text-align:center;border:1px dashed var(--line);border-radius:13px}
+.state-card{display:grid;gap:8px;justify-items:center;text-align:center;padding:26px 16px;border:1px dashed var(--line);border-radius:14px;background:rgba(127,145,175,.035);color:var(--muted)}
+.state-card strong{font-size:14px;color:var(--text)}
+.state-card p{font-size:12px;line-height:1.5;margin:0;max-width:290px}
+.state-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(113,139,190,.12);font-size:18px}
+.state-card.error .state-icon{background:rgba(225,90,110,.12)}
+.state-action{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:8px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:4px}
+.state-action.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.state-loading{display:grid;gap:10px;padding:12px 2px}
+.state-skeleton{height:58px;border-radius:12px;background:linear-gradient(90deg,rgba(130,145,170,.07),rgba(130,145,170,.16),rgba(130,145,170,.07));background-size:200% 100%;animation:state-shimmer 1.35s ease-in-out infinite}
+@keyframes state-shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.state-skeleton{animation:none}}
 :root[data-theme="light"] .dashboard .card{box-shadow:0 12px 32px rgba(31,48,76,.07)}
 :root[data-theme="light"] .dashboard .section-title:after{background:#dce3ef}
 @media(max-width:800px){
@@ -154,18 +165,42 @@ function applyTheme(theme){document.documentElement.dataset.theme=theme;localSto
 applyTheme(localStorage.getItem('taskflow_theme')||'dark');$('themeToggle')?.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light'));
 function renderPriorityChart(counts={}){const max=Math.max(1,counts.low||0,counts.medium||0,counts.high||0);$('priorityChart').innerHTML=['high','medium','low'].map(key=>'<div class="chart-row"><span>'+key[0].toUpperCase()+key.slice(1)+'</span><div class="chart-track"><div class="chart-fill" style="width:'+(((counts[key]||0)/max)*100)+'%"></div></div><b>'+(counts[key]||0)+'</b></div>').join('')}
 function renderCompletionChart(rate){$('completionChart').innerHTML='<div style="display:flex;align-items:center;gap:14px"><div style="width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--cyan) '+rate+'%,#263247 0);display:grid;place-items:center;flex:none"><div style="width:64px;height:64px;border-radius:50%;background:#0c1524;display:grid;place-items:center;font-weight:800">'+rate+'%</div></div><div class="muted" style="font-size:12px">Tasks completed<br><b style="color:var(--text)">'+rate+'%</b> of all tasks</div></div>'}
-async function renderStats(){const s=await api('/api/tasks/stats',{headers:{Authorization:'Bearer '+token}});$('statTotal').textContent=s.total;$('statCompleted').textContent=s.completed;$('statPending').textContent=s.pending;$('statRate').textContent=s.completionRate+'%';$('statOverdue').textContent=s.overdue;renderPriorityChart(s.priorityCounts);renderCompletionChart(s.completionRate)}
+function renderState(container,{kind='empty',icon='✓',title,description,actionLabel,action,secondaryLabel,secondaryAction}){
+ const card=document.createElement('div');card.className='state-card'+(kind==='error'?' error':'');card.setAttribute('role',kind==='error'?'alert':'status');
+ const symbol=document.createElement('span');symbol.className='state-icon';symbol.textContent=icon;
+ const heading=document.createElement('strong');heading.textContent=title;
+ const copy=document.createElement('p');copy.textContent=description;
+ card.append(symbol,heading,copy);
+ if(actionLabel){const button=document.createElement('button');button.type='button';button.className='state-action primary';button.textContent=actionLabel;button.addEventListener('click',action);card.append(button)}
+ if(secondaryLabel){const button=document.createElement('button');button.type='button';button.className='state-action';button.textContent=secondaryLabel;button.addEventListener('click',secondaryAction);card.append(button)}
+ container.replaceChildren(card);
+}
+function renderLoading(container,label){
+ const wrapper=document.createElement('div');wrapper.className='state-loading';wrapper.setAttribute('role','status');wrapper.setAttribute('aria-label',label);
+ for(let i=0;i<3;i++){const line=document.createElement('div');line.className='state-skeleton';wrapper.append(line)}
+ container.replaceChildren(wrapper);
+}
+async function renderStats(){try{const s=await api('/api/tasks/stats',{headers:{Authorization:'Bearer '+token}});$('statTotal').textContent=s.total;$('statCompleted').textContent=s.completed;$('statPending').textContent=s.pending;$('statRate').textContent=s.completionRate+'%';$('statOverdue').textContent=s.overdue;renderPriorityChart(s.priorityCounts);renderCompletionChart(s.completionRate)}catch(error){['statTotal','statCompleted','statPending','statRate','statOverdue'].forEach(id=>$(id).textContent='—');notice('Analytics could not refresh. '+error.message)}}
 async function renderTasks(){
- const list=$('taskList');list.innerHTML='<div class="empty">Loading tasks…</div>';
+ const list=$('taskList');renderLoading(list,'Loading your tasks');
  try{
   const params=new URLSearchParams({status:$('statusFilter').value,priority:$('priorityFilter').value,search:$('taskSearch').value});
-  const data=await api('/api/tasks?'+params.toString(),{headers:{Authorization:'Bearer '+token}});list.innerHTML='';
-  if(!data.tasks.length){list.innerHTML='<div class="empty">No matching tasks found.</div>';await renderStats();await renderCalendar();return}
+  const data=await api('/api/tasks?'+params.toString(),{headers:{Authorization:'Bearer '+token}});
+  list.innerHTML='';
+  if(!data.tasks.length){
+   const hasFilters=$('statusFilter').value!=='all'||$('priorityFilter').value!=='all'||$('taskSearch').value.trim()!=='';
+   if(hasFilters){
+    renderState(list,{kind:'empty',icon:'⌕',title:'No matching tasks',description:'Try changing your search or filters to find what you need.',actionLabel:'Clear filters',action:()=>{$('statusFilter').value='all';$('priorityFilter').value='all';$('taskSearch').value='';renderTasks()}});
+   }else{
+    renderState(list,{kind:'empty',icon:'✓',title:'You’re all clear',description:'Your task list is empty. Add a task above and it will appear here.',actionLabel:'Create your first task',action:()=>$('taskInput').focus()});
+   }
+   await renderStats();await renderCalendar();return;
+  }
   reminderTasks=data.tasks;checkDueReminders(data.tasks);data.tasks.forEach(task=>{
    const isOverdue=!task.completed&&task.dueDate&&new Date(task.dueDate+'T00:00:00')<new Date(new Date().toDateString());const row=document.createElement('label');row.className='task'+(task.completed?' done':'')+(isOverdue?' overdue':'');
    const check=document.createElement('input');check.type='checkbox';check.checked=Boolean(task.completed);
    check.addEventListener('change',async()=>{try{await api('/api/tasks/'+task.id,{method:'PATCH',headers:{Authorization:'Bearer '+token},body:JSON.stringify({completed:check.checked})});await renderTasks()}catch(err){notice(err.message)}});
-   row.draggable=true;row.dataset.taskId=task.id;row.addEventListener('dragstart',event=>{dragTaskId=String(task.id);row.classList.add('dragging');event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',dragTaskId)});row.addEventListener('dragend',()=>{row.classList.remove('dragging');document.querySelectorAll('.task.drag-target').forEach(el=>el.classList.remove('drag-target'));dragTaskId=null});row.addEventListener('dragover',event=>{event.preventDefault();if(String(task.id)!==dragTaskId)row.classList.add('drag-target')});row.addEventListener('dragleave',()=>row.classList.remove('drag-target'));row.addEventListener('drop',async event=>{event.preventDefault();row.classList.remove('drag-target');const sourceId=event.dataTransfer.getData('text/plain')||dragTaskId;const source=list.querySelector('[data-task-id=\"'+sourceId+'\"]');if(!source||source===row)return;const rect=row.getBoundingClientRect();list.insertBefore(source,event.clientY>rect.top+rect.height/2?row.nextSibling:row);await persistTaskOrder(list)});
+   row.draggable=true;row.dataset.taskId=task.id;row.addEventListener('dragstart',event=>{dragTaskId=String(task.id);row.classList.add('dragging');event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',dragTaskId)});row.addEventListener('dragend',()=>{row.classList.remove('dragging');document.querySelectorAll('.task.drag-target').forEach(el=>el.classList.remove('drag-target'));dragTaskId=null});row.addEventListener('dragover',event=>{event.preventDefault();if(String(task.id)!==dragTaskId)row.classList.add('drag-target')});row.addEventListener('dragleave',()=>row.classList.remove('drag-target'));row.addEventListener('drop',async event=>{event.preventDefault();row.classList.remove('drag-target');const sourceId=event.dataTransfer.getData('text/plain')||dragTaskId;const source=list.querySelector('[data-task-id="'+sourceId+'"]');if(!source||source===row)return;const rect=row.getBoundingClientRect();list.insertBefore(source,event.clientY>rect.top+rect.height/2?row.nextSibling:row);await persistTaskOrder(list)});
    row.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch'||event.target.closest('button,input'))return;const startX=event.clientX,startY=event.clientY;touchHoldTimer=setTimeout(()=>{touchDragging=true;row.classList.add('dragging');if(navigator.vibrate)navigator.vibrate(20)},420);row._touchMove=move=>{if(!touchDragging)return;move.preventDefault();const target=document.elementFromPoint(move.clientX,move.clientY)?.closest('.task[data-task-id]');if(target&&target!==row){const rect=target.getBoundingClientRect();list.insertBefore(row,move.clientY>rect.top+rect.height/2?target.nextSibling:target)}};row._touchEnd=async()=>{clearTimeout(touchHoldTimer);if(touchDragging){touchDragging=false;row.classList.remove('dragging');await persistTaskOrder(list)}row.removeEventListener('pointermove',row._touchMove);row.removeEventListener('pointerup',row._touchEnd);row.removeEventListener('pointercancel',row._touchEnd)};row.addEventListener('pointermove',row._touchMove);row.addEventListener('pointerup',row._touchEnd);row.addEventListener('pointercancel',row._touchEnd);});
    const span=document.createElement('span');span.textContent=task.title+' · '+task.priority+(task.dueDate?' · due '+task.dueDate:'');const category=document.createElement('small');category.className='task-category';category.textContent=task.category||'General';
    const actions=document.createElement('div');actions.className='task-actions';if(task.reminderAt){const reminder=document.createElement('small');reminder.className='reminder-badge';reminder.textContent='⏰ '+new Date(task.reminderAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});actions.append(reminder)}
@@ -176,8 +211,10 @@ async function renderTasks(){
    if(isOverdue){const badge=document.createElement('small');badge.className='due-badge';badge.textContent='OVERDUE';actions.append(badge)}actions.append(edit,del);row.append(check,span,category,actions);list.append(row);
   });
   await renderStats();await renderCalendar();
- }catch(err){list.innerHTML='<div class="empty">Could not load tasks. Please refresh and sign in again.</div>'}
+ }catch(err){renderState(list,{kind:'error',icon:'!',title:'Tasks couldn’t load',description:err.message,actionLabel:'Try again',action:renderTasks})}
 }
+
+let calendarCursor
 
 let calendarCursor=new Date();calendarCursor.setDate(1);
 async function persistTaskOrder(list){try{const rows=[...list.querySelectorAll('.task[data-task-id]')];for(let index=0;index<rows.length;index++)await api('/api/tasks/'+rows[index].dataset.taskId,{method:'PATCH',headers:{Authorization:'Bearer '+token},body:JSON.stringify({sortOrder:index})});await renderTasks()}catch(error){notice('Could not save task order: '+error.message);await renderTasks()}}
@@ -186,7 +223,7 @@ function checkDueReminders(tasks){if(!('Notification'in window)||Notification.pe
 setInterval(refreshAllReminders,30000);
 function dateKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
 async function renderCalendar(){
- const grid=$('calendarGrid');grid.innerHTML='<div class="empty">Loading calendar…</div>';
+ const grid=$('calendarGrid');renderLoading(grid,'Loading calendar');
  try{
   const result=await api('/api/tasks?status=all',{headers:{Authorization:'Bearer '+token}});
   const tasksByDate={};result.tasks.filter(task=>task.dueDate).forEach(task=>{(tasksByDate[task.dueDate] ||= []).push(task)});
@@ -206,7 +243,7 @@ async function renderCalendar(){
    cells.push('<div class="calendar-cell'+(muted?' muted-day':'')+(key===today?' today':'')+'"><div class="calendar-date">'+date.getDate()+'</div>'+events+more+'</div>');
   }
   grid.innerHTML=cells.join('');
- }catch(error){grid.innerHTML='<div class="task-error">'+escapeHtml(error.message)+'</div>'}
+ }catch(error){renderState(grid,{kind:'error',icon:'!',title:'Calendar unavailable',description:error.message,actionLabel:'Reload calendar',action:renderCalendar})}
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 $('calendarPrev').addEventListener('click',()=>{calendarCursor.setMonth(calendarCursor.getMonth()-1);renderCalendar()});
