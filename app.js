@@ -198,7 +198,7 @@ app.patch("/api/tasks/:id", requireAuth, [
   body("title").optional().trim().notEmpty().isLength({ max: 120 }),
   body("completed").optional().isBoolean(),
   body("priority").optional().isIn(["low","medium","high"]),
-  body("dueDate").optional({ values: "null" }).isISO8601()
+  body("dueDate").optional({ values: "null" }).isISO8601().withMessage("Due date must be a valid date")
 ], (req, res) => {
   const errors = validationResult(req); if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
   const fields = ["title","completed","priority","dueDate"].filter(k => Object.prototype.hasOwnProperty.call(req.body,k));
