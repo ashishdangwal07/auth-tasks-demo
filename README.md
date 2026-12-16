@@ -1,6 +1,6 @@
 # Taskflow — Authenticated Task Management
 
-A full-stack task manager built with Node.js, Express, SQLite and a responsive browser UI. Includes JWT authentication, account-scoped tasks, deadlines, filters and dashboard analytics.
+A full-stack task manager built with Node.js, Express, PostgreSQL and a responsive browser UI. Includes JWT authentication, account-scoped tasks, deadlines, filters and dashboard analytics.
 
 ## Live application
 - App: https://auth-tasks-demo-1.onrender.com
@@ -24,7 +24,7 @@ Render's free service may take a short time to wake after inactivity.
 - Automated API tests with Mocha, Chai and Supertest
 
 ## Tech stack
-Node.js · Express 5 · SQLite · JWT · bcryptjs · express-validator · Mocha · Chai · Supertest
+Node.js · Express 5 · PostgreSQL · JWT · bcryptjs · express-validator · Mocha · Chai · Supertest
 
 ## Run locally
 Requirements: Node.js 22+ and npm.
@@ -38,7 +38,9 @@ npm install
 Create `.env` in the project root:
 ```env
 JWT_SECRET=replace_with_a_long_random_secret
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 ```
+Use your own PostgreSQL connection string. Keep `.env` private and never commit it.
 
 Start the app:
 ```bash
@@ -75,4 +77,4 @@ Status filters: `all`, `pending`, `completed`, `overdue`. Priority filters: `all
 Covers authentication, validation, token revocation, task CRUD, account isolation, deadline updates, filters, analytics, overdue behavior, task categories and CSV export isolation.
 
 ## Deployment notes
-Set `JWT_SECRET` in hosting environment variables. SQLite data is stored in `mydb.sqlite`; configure persistent storage so data survives instance replacement. Never commit secrets or production database files.
+Set both `JWT_SECRET` and `DATABASE_URL` in your hosting provider's environment variables. `DATABASE_URL` should point to your managed PostgreSQL database (for example, Neon). Never commit secrets or production database files.
