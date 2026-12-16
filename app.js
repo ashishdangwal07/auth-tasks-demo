@@ -245,11 +245,11 @@ app.patch("/api/tasks/:id", requireAuth, [
 app.get("/api/tasks/export.csv", requireAuth, asyncRoute(async (req, res) => {
   const result = await pool.query("SELECT title,category,priority,CASE WHEN completed=1 THEN 'Completed' ELSE 'Pending' END AS status,due_date AS \"dueDate\",created_at AS \"createdAt\" FROM user_tasks WHERE user_id=$1 ORDER BY created_at DESC,id DESC", [req.user.id]);
   const columns = ["title","category","priority","status","dueDate","createdAt"];
-  const csvCell = (value) => { let text = value == null ? "" : String(value); if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text; return '"' + text.replace(/"/g,'""') + '"'; };
-  const csv = [columns.join(","),...result.rows.map(row => columns.map(key => csvCell(row[key])).join(","))].join("\\r\\n");
+  const csvCell = (value) => { let text = value == null ? "" : String(value); if (/^[=+@\-\t\r]/.test(text)) text = "'" + text; return '"' + text.replace(/"/g,'""') + '"'; };
+  const csv = [columns.join(","),...result.rows.map(row => columns.map(key => csvCell(row[key])).join(","))].join("\r\n");
   res.setHeader("Content-Type","text/csv; charset=utf-8");
   res.setHeader("Content-Disposition",'attachment; filename="taskflow-tasks.csv"');
-  res.send("\\uFEFF" + csv);
+  res.send("\uFEFF" + csv);
 }));
 app.delete("/api/tasks/:id", requireAuth, asyncRoute(async (req, res) => {
   const result = await pool.query("DELETE FROM user_tasks WHERE id=$1 AND user_id=$2", [Number(req.params.id),req.user.id]);
