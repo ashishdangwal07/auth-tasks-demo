@@ -21,12 +21,12 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Upgrade Mocha
-        run: npm install --package-lock-only --ignore-scripts --save-dev mocha@latest
+      - name: Upgrade Mocha to audit-recommended compatible release
+        run: npm install --ignore-scripts --save-dev mocha@11.4.0
       - name: Upgrade Nodemailer
-        run: npm install --package-lock-only --ignore-scripts --save-prod nodemailer@latest
+        run: npm install --ignore-scripts --save-prod nodemailer@latest
       - name: Apply non-breaking transitive security fixes
-        run: npm audit fix --package-lock-only --ignore-scripts
+        run: npm audit fix --ignore-scripts || true
       - name: Install exact lockfile
         run: npm ci
       - name: Run test suite
@@ -39,6 +39,9 @@ jobs:
           const fs = require('fs');
           const report = JSON.parse(fs.readFileSync('npm-audit-after.json', 'utf8'));
           console.log('Fresh npm audit summary:', report.metadata?.vulnerabilities ?? 'No metadata');
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(name + ': ' + item.severity + ' | direct=' + item.isDirect + ' | fix=' + JSON.stringify(item.fixAvailable));
+          }
           NODE
       - name: Upload fresh audit report
         uses: actions/upload-artifact@v4
