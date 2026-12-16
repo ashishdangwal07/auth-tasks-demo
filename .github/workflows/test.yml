@@ -18,4 +18,5 @@ jobs:
       - run: npm rebuild better-sqlite3
       - run: npm test
         env:
+          NODE_ENV: test
           JWT_SECRET: test_secret
