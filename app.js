@@ -180,8 +180,21 @@ function requireAuth(req, res, next) {
   } catch (err) { return res.status(401).json({ error: "Invalid token" }); }
 }
 app.get("/api/tasks", requireAuth, (req, res) => {
-  const tasks = db.prepare("SELECT id,title,completed,priority,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE user_id=? ORDER BY created_at DESC,id DESC").all(req.user.id);
+  const { status = "all", priority = "all", search = "" } = req.query;
+  if (!["all", "pending", "completed"].includes(status)) return res.status(400).json({ error: "Invalid status filter" });
+  if (!["all", "low", "medium", "high"].includes(priority)) return res.status(400).json({ error: "Invalid priority filter" });
+  const conditions = ["user_id = ?"], params = [req.user.id];
+  if (status === "pending") conditions.push("completed = 0");
+  if (status === "completed") conditions.push("completed = 1");
+  if (priority !== "all") { conditions.push("priority = ?"); params.push(priority); }
+  if (typeof search === "string" && search.trim()) { conditions.push("title LIKE ?"); params.push("%" + search.trim().slice(0, 100) + "%"); }
+  const tasks = db.prepare("SELECT id,title,completed,priority,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE " + conditions.join(" AND ") + " ORDER BY created_at DESC,id DESC").all(...params);
   res.json({ tasks });
+});
+app.get("/api/tasks/stats", requireAuth, (req, res) => {
+  const stats = db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN completed=1 THEN 1 ELSE 0 END) AS completed, SUM(CASE WHEN completed=0 THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN completed=0 AND due_date IS NOT NULL AND date(due_date) < date('now') THEN 1 ELSE 0 END) AS overdue FROM user_tasks WHERE user_id=?").get(req.user.id);
+  const total = stats.total || 0;
+  res.json({ ...stats, completed: stats.completed || 0, pending: stats.pending || 0, overdue: stats.overdue || 0, completionRate: total ? Math.round((stats.completed / total) * 100) : 0 });
 });
 app.post("/api/tasks", requireAuth, [
   body("title").trim().notEmpty().withMessage("Task title is required").isLength({ max: 120 }).withMessage("Task title must be 120 characters or fewer"),
