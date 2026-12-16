@@ -1,11 +1,12 @@
 {
   "name": "myproject",
   "version": "1.0.0",
-  "description": "",
+  "description": "Taskflow task management app",
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node ./node_modules/mocha/bin/mocha \"test/\""
+    "test": "node ./node_modules/mocha/bin/mocha \"test/\"",
+    "db:migrate:sqlite": "node scripts/migrate-sqlite-to-postgres.js"
   },
   "keywords": [],
   "type": "commonjs",
@@ -16,12 +17,13 @@
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^13.0.3",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.2",
     "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^9.0.5"
+    "nodemailer": "^9.0.5",
+    "pg": "^8.16.3",
+    "better-sqlite3": "^13.0.3"
   }
 }

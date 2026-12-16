@@ -9,14 +9,30 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: taskflow
+          POSTGRES_PASSWORD: taskflow_test
+          POSTGRES_DB: taskflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskflow -d taskflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm install
-      - run: npm rebuild better-sqlite3
       - run: npm test
         env:
           NODE_ENV: test
           JWT_SECRET: test_secret
+          DATABASE_URL: postgres://taskflow:taskflow_test@localhost:5432/taskflow_test
+          PGSSL: disable

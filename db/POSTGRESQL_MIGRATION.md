@@ -1,27 +1,25 @@
-# PostgreSQL migration foundation
+# PostgreSQL runtime and rollout
 
-This schema describes the PostgreSQL equivalent of the current Taskflow SQLite tables.
+The application now uses PostgreSQL exclusively at runtime. Set \`DATABASE_URL\` in the hosting provider's environment settings; never commit it or paste it into chat. In production, the app uses TLS by default. Set \`PGSSL=disable\` only for local/test PostgreSQL instances that do not support TLS.
 
-## Important rollout rule
+## Schema
+The app applies \`db/postgres-schema.sql\` on startup. The statements are idempotent and include user/task/auth indexes.
 
-The running application still uses SQLite. Adding this schema does **not** switch the database or change production behavior. Do not set `DATABASE_URL` or remove SQLite yet.
+## SQLite data transfer
+If an old SQLite file exists and contains records that must be retained, set \`DATABASE_URL\` and run:
+\`\`\`sh
+npm run db:migrate:sqlite
+\`\`\`
+The script reads \`DATABASE_PATH\` (default \`mydb.sqlite\`) and inserts rows into PostgreSQL in a transaction. It preserves explicit IDs, uses conflict-safe inserts, verifies source/destination row counts, and advances identity sequences. Run it once before switching traffic. Do not expose or commit the SQLite file or database URL.
 
-## Tables
+If there are no records to retain, no transfer is required. The schema and app will initialize on first start.
 
-- `users`: account identity and password hashes
-- `tasks`: existing background-job queue records
-- `token_blacklist`: revoked access tokens
-- `auth_sessions`: persisted refresh-session state
-- `user_tasks`: user-owned tasks, categories, ordering, deadlines and reminders
+## Render
+1. Create/provision a managed PostgreSQL database with a connection string.
+2. In the Render web service environment settings, add \`DATABASE_URL\` using the private/internal connection string where available.
+3. Keep \`JWT_SECRET\` set to a long random secret.
+4. Deploy only after the pull request checks pass.
+5. Verify \`/health\` reports \`database: connected\`, then test register/login/refresh/logout and task create/edit/delete.
+6. Restart/redeploy and confirm tasks remain.
 
-Foreign keys preserve the existing cascade behavior when a user is deleted. Constraints preserve allowed task priorities and completion values.
-
-## Next implementation stages
-
-1. Add a PostgreSQL data-access layer and convert route handlers to async queries.
-2. Add integration tests against a disposable PostgreSQL database, including auth/session revocation and task ownership.
-3. Add a one-time, idempotent SQLite-to-PostgreSQL transfer utility with row-count verification.
-4. Configure a managed PostgreSQL database and `DATABASE_URL` in the hosting dashboard.
-5. Deploy only after CI is green; verify registration, login, refresh, logout and task persistence across a restart.
-
-Never commit database URLs, passwords, JWT secrets, or database dumps. The SQLite database is not present in the Git repository, so this schema alone cannot transfer any existing production records.
+Do not remove the old database until the new deployment has been verified. Existing SQLite user records are not automatically imported.
