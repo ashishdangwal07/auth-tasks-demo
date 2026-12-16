@@ -205,3 +205,33 @@ describe("Task editing and deadlines", () => {
     expect(edited.status).to.equal(400);
   });
 });
+
+describe("Task filters and analytics", () => {
+  async function tokenForTasks() {
+    const username = unique("filter"), email = username + "@example.com";
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    return (await request(app).post("/auth/login").send({ email, password: "123456" })).body.token;
+  }
+  it("filters tasks and returns account-scoped analytics", async () => {
+    const token = await tokenForTasks(), auth = { Authorization: "Bearer " + token };
+    const first = await request(app).post("/api/tasks").set(auth).send({ title: "Buy groceries", priority: "high" });
+    await request(app).post("/api/tasks").set(auth).send({ title: "Read a book", priority: "low" });
+    await request(app).patch("/api/tasks/" + first.body.task.id).set(auth).send({ completed: true });
+    const completed = await request(app).get("/api/tasks?status=completed").set(auth);
+    expect(completed.body.tasks).to.have.length(1);
+    const high = await request(app).get("/api/tasks?priority=high").set(auth);
+    expect(high.body.tasks).to.have.length(1);
+    const search = await request(app).get("/api/tasks?search=book").set(auth);
+    expect(search.body.tasks).to.have.length(1);
+    const stats = await request(app).get("/api/tasks/stats").set(auth);
+    expect(stats.body.total).to.equal(2);
+    expect(stats.body.completed).to.equal(1);
+    expect(stats.body.pending).to.equal(1);
+    expect(stats.body.completionRate).to.equal(50);
+  });
+  it("rejects invalid task filters", async () => {
+    const token = await tokenForTasks();
+    const res = await request(app).get("/api/tasks?status=unknown").set({ Authorization: "Bearer " + token });
+    expect(res.status).to.equal(400);
+  });
+});
