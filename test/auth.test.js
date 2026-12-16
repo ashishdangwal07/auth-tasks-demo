@@ -299,7 +299,11 @@ describe("Task reminders and ordering", () => {
     expect(first.status).to.equal(201);
     expect(first.body.task.reminderAt).to.equal(reminderAt);
     expect(second.body.task.sortOrder).to.equal(0);
-    expect(first.body.task.sortOrder).to.equal(1);
+    const ordered = await request(app).get("/api/tasks").set(auth);
+    expect(ordered.body.tasks[0].id).to.equal(second.body.task.id);
+    expect(ordered.body.tasks[0].sortOrder).to.equal(0);
+    expect(ordered.body.tasks[1].id).to.equal(first.body.task.id);
+    expect(ordered.body.tasks[1].sortOrder).to.equal(1);
     const reordered = await request(app).patch("/api/tasks/" + second.body.task.id).set(auth).send({ sortOrder: 0 });
     expect(reordered.status).to.equal(200);
     expect(reordered.body.task.sortOrder).to.equal(0);
