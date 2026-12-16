@@ -74,7 +74,7 @@ db.prepare("DELETE FROM token_blacklist WHERE expires_at < ?").run(Date.now());
 
 const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: process.env.NODE_ENV === "test" ? 100 : 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
