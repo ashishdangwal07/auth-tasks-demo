@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   refresh:
+    if: ${{ !contains(github.event.head_commit.message, 'chore(security): update vulnerable dependencies') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,10 +21,12 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Upgrade direct vulnerable dependencies
-        run: npm install --package-lock-only --ignore-scripts mocha@latest --save-dev nodemailer@latest --save
-      - name: Apply compatible transitive fixes
-        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Upgrade Mocha to the audit-recommended compatible release
+        run: npm install --package-lock-only --ignore-scripts --save-dev mocha@11.4.0
+      - name: Upgrade Nodemailer as a production dependency
+        run: npm install --package-lock-only --ignore-scripts --save-prod nodemailer@latest
+      - name: Apply remaining npm security fixes
+        run: npm audit fix --package-lock-only --ignore-scripts --force || echo "Some audit findings may remain; tests and the fresh report will determine the result."
       - name: Install exact lockfile
         run: npm ci
       - name: Run test suite
