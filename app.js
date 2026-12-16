@@ -79,6 +79,11 @@ const userTaskColumns = db.prepare("PRAGMA table_info(user_tasks)").all();
 if (!userTaskColumns.some((column) => column.name === "category")) {
   db.exec("ALTER TABLE user_tasks ADD COLUMN category TEXT NOT NULL DEFAULT 'General'");
 }
+if (!userTaskColumns.some((column) => column.name === "sort_order")) {
+  db.exec("ALTER TABLE user_tasks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0");
+  db.exec("UPDATE user_tasks SET sort_order = (SELECT COUNT(*) FROM user_tasks AS newer WHERE newer.user_id = user_tasks.user_id AND (newer.created_at > user_tasks.created_at OR (newer.created_at = user_tasks.created_at AND newer.id > user_tasks.id)))");
+}
+if (!userTaskColumns.some((column) => column.name === "reminder_at")) db.exec("ALTER TABLE user_tasks ADD COLUMN reminder_at TEXT");
 db.prepare('CREATE INDEX IF NOT EXISTS idx_user_tasks_user_id ON user_tasks(user_id)').run();
 
 const authRateLimiter = rateLimit({
@@ -194,7 +199,7 @@ app.get("/api/tasks", requireAuth, (req, res) => {
   if (status === "overdue") conditions.push("completed = 0 AND due_date IS NOT NULL AND date(due_date) < date('now')");
   if (priority !== "all") { conditions.push("priority = ?"); params.push(priority); }
   if (typeof search === "string" && search.trim()) { conditions.push("title LIKE ?"); params.push("%" + search.trim().slice(0, 100) + "%"); }
-  const tasks = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE " + conditions.join(" AND ") + " ORDER BY created_at DESC,id DESC").all(...params);
+  const tasks = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,reminder_at AS reminderAt,sort_order AS sortOrder,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE " + conditions.join(" AND ") + " ORDER BY sort_order ASC,created_at DESC,id DESC").all(...params);
   res.json({ tasks });
 });
 app.get("/api/tasks/stats", requireAuth, (req, res) => {
@@ -209,12 +214,14 @@ app.post("/api/tasks", requireAuth, [
   body("category").optional().trim().isLength({ min: 1, max: 40 }).withMessage("Category must be 1 to 40 characters"),
   body("title").trim().notEmpty().withMessage("Task title is required").isLength({ max: 120 }).withMessage("Task title must be 120 characters or fewer"),
   body("priority").optional().isIn(["low","medium","high"]).withMessage("Priority must be low, medium, or high"),
-  body("dueDate").optional({ values: "falsy" }).isISO8601().withMessage("Due date must be a valid date")
+  body("dueDate").optional({ values: "falsy" }).isISO8601().withMessage("Due date must be a valid date"),
+  body("reminderAt").optional({ values: "null" }).isISO8601().withMessage("Reminder must be a valid date and time")
 ], (req, res) => {
   const errors = validationResult(req); if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-  const { title, priority = "medium", dueDate = null, category = "General" } = req.body;
-  const result = db.prepare("INSERT INTO user_tasks (user_id,title,priority,due_date,category) VALUES (?,?,?,?,?)").run(req.user.id,title,priority,dueDate,category.trim() || "General");
-  const task = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(result.lastInsertRowid,req.user.id);
+  const { title, priority = "medium", dueDate = null, category = "General", reminderAt = null } = req.body;
+  db.prepare("UPDATE user_tasks SET sort_order = sort_order + 1 WHERE user_id=?").run(req.user.id);
+  const result = db.prepare("INSERT INTO user_tasks (user_id,title,priority,due_date,category,reminder_at,sort_order) VALUES (?,?,?,?,?,?,0)").run(req.user.id,title,priority,dueDate,category.trim() || "General",reminderAt);
+  const task = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,reminder_at AS reminderAt,sort_order AS sortOrder,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(result.lastInsertRowid,req.user.id);
   res.status(201).json({ task });
 });
 app.patch("/api/tasks/:id", requireAuth, [
@@ -222,17 +229,19 @@ app.patch("/api/tasks/:id", requireAuth, [
   body("category").optional().trim().notEmpty().isLength({ max: 40 }).withMessage("Category must be 1 to 40 characters"),
   body("completed").optional().isBoolean(),
   body("priority").optional().isIn(["low","medium","high"]),
-  body("dueDate").optional({ values: "null" }).isISO8601().withMessage("Due date must be a valid date")
+  body("dueDate").optional({ values: "null" }).isISO8601().withMessage("Due date must be a valid date"),
+  body("reminderAt").optional({ values: "null" }).isISO8601().withMessage("Reminder must be a valid date and time"),
+  body("sortOrder").optional().isInt({ min: 0 }).withMessage("Sort order must be a non-negative integer")
 ], (req, res) => {
   const errors = validationResult(req); if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-  const fields = ["title","category","completed","priority","dueDate"].filter(k => Object.prototype.hasOwnProperty.call(req.body,k));
+  const fields = ["title","category","completed","priority","dueDate","reminderAt","sortOrder"].filter(k => Object.prototype.hasOwnProperty.call(req.body,k));
   if (!fields.length) return res.status(400).json({ error: "Provide at least one task field to update" });
-  const columns = { title:"title", category:"category", completed:"completed", priority:"priority", dueDate:"due_date" };
+  const columns = { title:"title", category:"category", completed:"completed", priority:"priority", dueDate:"due_date", reminderAt:"reminder_at", sortOrder:"sort_order" };
   const values = fields.map(k => k === "completed" ? (req.body[k] ? 1 : 0) : req.body[k]);
   const assignments = fields.map(k => columns[k] + " = ?"); assignments.push("updated_at = CURRENT_TIMESTAMP");
   const result = db.prepare("UPDATE user_tasks SET " + assignments.join(", ") + " WHERE id = ? AND user_id = ?").run(...values,Number(req.params.id),req.user.id);
   if (!result.changes) return res.status(404).json({ error: "Task not found" });
-  const task = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(Number(req.params.id),req.user.id);
+  const task = db.prepare("SELECT id,title,completed,priority,category,due_date AS dueDate,reminder_at AS reminderAt,sort_order AS sortOrder,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(Number(req.params.id),req.user.id);
   res.json({ task });
 });
 
