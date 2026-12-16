@@ -181,3 +181,27 @@ describe("User task API", () => {
     const res = await request(app).get("/api/tasks"); expect(res.status).to.equal(401);
   });
 });
+
+describe("Task editing and deadlines", () => {
+  async function authToken() {
+    const username = unique("due"), email = username + "@example.com";
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    const login = await request(app).post("/auth/login").send({ email, password: "123456" });
+    return login.body.token;
+  }
+  it("updates a task title and due date, and can clear the due date", async () => {
+    const token = await authToken(), auth = { Authorization: "Bearer " + token };
+    const created = await request(app).post("/api/tasks").set(auth).send({ title: "Draft report", dueDate: "2026-12-20" });
+    expect(created.status).to.equal(201); expect(created.body.task.dueDate).to.equal("2026-12-20");
+    const edited = await request(app).patch("/api/tasks/" + created.body.task.id).set(auth).send({ title: "Submit report", dueDate: "2026-12-22" });
+    expect(edited.status).to.equal(200); expect(edited.body.task.title).to.equal("Submit report"); expect(edited.body.task.dueDate).to.equal("2026-12-22");
+    const cleared = await request(app).patch("/api/tasks/" + created.body.task.id).set(auth).send({ dueDate: null });
+    expect(cleared.status).to.equal(200); expect(cleared.body.task.dueDate).to.equal(null);
+  });
+  it("rejects an invalid due date", async () => {
+    const token = await authToken(), auth = { Authorization: "Bearer " + token };
+    const created = await request(app).post("/api/tasks").set(auth).send({ title: "Check date" });
+    const edited = await request(app).patch("/api/tasks/" + created.body.task.id).set(auth).send({ dueDate: "not-a-date" });
+    expect(edited.status).to.equal(400);
+  });
+});
