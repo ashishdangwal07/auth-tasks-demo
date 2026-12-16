@@ -181,16 +181,9 @@ app.post("/auth/refresh", (req, res) => {
 
 // PROFILE
 app.get("/auth/profile", requireAuth, (req, res) => {
-  try {
-    if (decoded.type !== "access") return res.status(401).json({ error: "Invalid token type" });
-    const isBlacklisted = db.prepare("SELECT 1 FROM token_blacklist WHERE token = ?").get(token);
-    if (isBlacklisted) return res.status(401).json({ error: "Token expired" });
-
-    const row = db.prepare("SELECT username,email,created_at AS createdAt FROM users WHERE id = ?").get(req.user.id);
-    res.json(row);
-  } catch (err) {
-    res.status(401).json({ error: "Invalid token" });
-  }
+  const row = db.prepare("SELECT username,email,created_at AS createdAt FROM users WHERE id = ?").get(req.user.id);
+  if (!row) return res.status(404).json({ error: "Account not found" });
+  return res.json(row);
 });
 
 // LOGOUT
