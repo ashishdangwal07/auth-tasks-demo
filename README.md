@@ -1,110 +1,91 @@
 # Auth + Task Queue Demo
 
-![GitHub stars](https://img.shields.io/github/stars/ashishdangwal07/auth-tasks-demo?style=social)
-![GitHub license](https://img.shields.io/github/license/ashishdangwal07/auth-tasks-demo)
-![npm version](https://img.shields.io/badge/npm-v10.0.0-blue)
-![Tests](https://github.com/ashishdangwal07/auth-tasks-demo/actions/workflows/test.yml/badge.svg)
+A Node.js + Express authentication API with JWT sessions, SQLite storage, a background task queue, and a responsive Taskflow web interface.
 
-## 📌 Overview
-Ye project ek simple **authentication system** aur **background task queue** dikhata hai.  
-User register hone ke baad tasks enqueue hote hain aur ek worker script unhe process karta hai.
+## Live demo
 
-## 🌐 Live Demo
-https://auth-tasks-demo-1.onrender.com
+- App: https://auth-tasks-demo-1.onrender.com
+- Health check: https://auth-tasks-demo-1.onrender.com/health
 
-The root URL returns a JSON status response confirming the API is running, not a webpage. Test the POST/GET API routes with curl or Postman.
+The root route serves the Taskflow frontend. The health route returns API status and available authentication endpoints. A free hosting instance may take a little time to wake up.
 
-Note: free tier — first request may take 30-50 seconds if the service was idle.
+## Features
 
+- User registration with username, email, and password validation
+- Password hashing with bcrypt
+- JWT login, protected profile endpoint, and token-blacklist logout
+- Rate limiting on authentication routes
+- SQLite storage for users, queued jobs, and revoked tokens
+- Background worker with completion timestamps and a five-attempt retry limit
+- Responsive landing page, authentication screens, and profile dashboard
+- Browser-local checklist, separate from the server-side task queue
 
-## 📂 Folder Structure
+## Project structure
+
 ```text
 .
-├── .gitignore
-├── .env                 # local-only file; set JWT_SECRET before run
-├── LICENSE
-├── README.md
-├── agent-worker.js
 ├── app.js
-├── checkdb.js
-├── create-tasks.js
-├── jwt-auth.ps1
-├── mydb.sqlite          # local SQLite database
-├── package.json
 ├── server.js
-├── show-tasks.js
-└── test/
-    └── auth.test.js
+├── agent-worker.js
+├── public/
+│   └── index.html
+├── test/
+│   └── auth.test.js
+├── package.json
+└── README.md
 ```
 
-## ✨ Features
-- User registration & login with JWT
-- Rate limiting on login/register (5 requests per 15 min)
-- Persistent logout with SQLite-backed token blacklist that survives server restart
-- Input validation on username, email, and password
-- SQLite database (`users`, `tasks`, `token_blacklist`)
-- Background worker (`agent-worker.js`) for queued jobs
-- Flow: Register → Tasks enqueue → Worker process
+## Run locally
 
-## 🔄 Project Flow
-User Registration → Task Enqueue → Worker Process
+Requirements: Node.js 22+ and npm.
 
-+-------------------+
-|   User registers  |
-|   (POST /register)|
-+-------------------+
-          |
-          v
-+-------------------+
-|  Insert user in   |
-|     SQLite DB     |
-+-------------------+
-          |
-          v
-+-------------------+
-|  Enqueue tasks in |
-|     tasks table   |
-+-------------------+
-          |
-          v
-+-------------------+
-|  agent-worker.js  |
-|  polls tasks and  |
-|  processes them   |
-+-------------------+
-          |
-          v
-+-------------------+
-| Console output /  |
-| Email / Future AI |
-+-------------------+
-
-## ⚙️ Setup
 ```bash
-# Install dependencies
 npm install
+```
 
-# Create a local .env file and set JWT_SECRET before starting the server
-# Server won't start without this value.
-JWT_SECRET=your_secret_here
+Create a `.env` file in the project root:
 
-# Run the server
+```env
+JWT_SECRET=replace_this_with_a_long_random_secret
+```
+
+Start the app:
+
+```bash
 npm start
+```
 
-# Run the worker
+Open http://localhost:3000. In a separate terminal, start the worker:
+
+```bash
 node agent-worker.js
+```
 
-# Run tests
+Run tests:
+
+```bash
 npm test
 ```
 
-The server reads `JWT_SECRET` from `.env` on startup. If it is missing, the app exits instead of using a fallback secret.
+## API reference
 
-## API Endpoints
-
-| Method | Path | Required body/headers | Returns |
+| Method | Endpoint | Request | Success response |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | JSON: `username`, `email`, `password` | Confirmation message and `userId` |
+| GET | `/` | — | Taskflow frontend |
+| GET | `/health` | — | API status and endpoint list |
+| POST | `/auth/register` | JSON: `username`, `email`, `password` | Registration confirmation and `userId` |
 | POST | `/auth/login` | JSON: `email`, `password` | JWT `token` |
-| GET | `/auth/profile` | `Authorization: Bearer <token>` | User `username` and `email` |
-| POST | `/auth/logout` | `Authorization: Bearer <token>` | Confirmation message |
+| GET | `/auth/profile` | `Authorization: Bearer <token>` | Username and email |
+| POST | `/auth/logout` | `Authorization: Bearer <token>` | Logout confirmation |
+
+Registration requires a username between 3 and 30 characters, a valid email, and a password of at least 6 characters. Use a stronger password in any real deployment.
+
+## Background task flow
+
+Registration queues two demonstration jobs: `send_welcome` and `claude_orchestrate`. Run `node agent-worker.js` to process them. Current handlers only log their work; they do not send real emails or call an AI service. Successful jobs are marked completed with a timestamp. Failed jobs are retried up to five times, then marked failed.
+
+The checklist in the dashboard is stored in the current browser's local storage. It is not connected to the background queue and does not sync across devices.
+
+## Deployment notes
+
+Set `JWT_SECRET` as an environment variable in the hosting provider. SQLite data is stored in `mydb.sqlite`; configure persistent storage if user accounts and queued jobs must survive instance replacement or redeployment. Never commit real secrets or production database files.

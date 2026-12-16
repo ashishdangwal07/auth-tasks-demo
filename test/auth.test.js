@@ -7,6 +7,21 @@ const app = require("../app");
 
 const unique = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 
+describe("Taskflow web app", () => {
+  it("serves the frontend at the root route", async () => {
+    const res = await request(app).get("/");
+    expect(res.status).to.equal(200);
+    expect(res.text).to.include("Taskflow");
+  });
+
+  it("exposes the API health endpoint", async () => {
+    const res = await request(app).get("/health");
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("API is running");
+    expect(res.body.endpoints).to.include("POST /auth/login");
+  });
+});
+
 describe("JWT Auth API", () => {
   it("registers a new user successfully", async () => {
     const username = unique("alice");

@@ -52,9 +52,16 @@ db.prepare(`
     payload TEXT,
     status TEXT DEFAULT 'queued',
     retries INTEGER DEFAULT 0,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    completed_at DATETIME
   )
 `).run();
+
+// Migrate databases created before completed_at was added.
+const taskColumns = db.prepare("PRAGMA table_info(tasks)").all();
+if (!taskColumns.some((column) => column.name === "completed_at")) {
+  db.exec("ALTER TABLE tasks ADD COLUMN completed_at DATETIME");
+}
 
 // Token blacklist is persisted in SQLite so logouts continue to work across server restarts.
 db.prepare(`
@@ -67,11 +74,11 @@ db.prepare("DELETE FROM token_blacklist WHERE expires_at < ?").run(Date.now());
 
 const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: process.env.NODE_ENV === "test" ? 100 : 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
-  keyGenerator: (req) => ipKeyGenerator(req) || "unknown-ip",
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
 });
 
 // REGISTER
