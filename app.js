@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const path = require("path");
+const { randomUUID } = require("crypto");
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
@@ -31,7 +32,8 @@ app.get("/health", (req, res) => {
   });
 });
 
-const db = new Database('mydb.sqlite');
+const db = new Database(process.env.DATABASE_PATH || path.join(__dirname, "mydb.sqlite"));
+db.pragma("foreign_keys = ON");
 
 // Users table
 db.prepare(`
@@ -71,6 +73,14 @@ db.prepare(`
   )
 `).run();
 db.prepare("DELETE FROM token_blacklist WHERE expires_at < ?").run(Date.now());
+db.prepare(`CREATE TABLE IF NOT EXISTS auth_sessions (
+  jti TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  revoked_at INTEGER,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+)`).run();
+db.prepare("CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions(user_id)").run();
 
 
 db.prepare(`CREATE TABLE IF NOT EXISTS user_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low','medium','high')), due_date TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)`).run();
@@ -137,7 +147,9 @@ app.post("/auth/login", authRateLimiter, async (req, res) => {
   if (!match) return res.status(401).json({ error: "Invalid credentials" });
 
   const token = jwt.sign({ email: row.email, type: "access" }, process.env.JWT_SECRET, { expiresIn: "15m" });
-  const refreshToken = jwt.sign({ email: row.email, type: "refresh" }, process.env.JWT_SECRET, { expiresIn: "30d" });
+  const jti = randomUUID();
+  const refreshToken = jwt.sign({ email: row.email, type: "refresh" }, process.env.JWT_SECRET, { expiresIn: "30d", jwtid: jti });
+  db.prepare("INSERT INTO auth_sessions (jti, user_id, expires_at) VALUES (?, ?, ?)").run(jti, row.id, Date.now() + 30 * 24 * 60 * 60 * 1000);
   res.cookie("taskflow_refresh", refreshToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -156,10 +168,10 @@ app.post("/auth/refresh", (req, res) => {
   const refreshToken = decodeURIComponent(refreshCookie.slice("taskflow_refresh=".length));
   try {
     const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
-    if (decoded.type !== "refresh") return res.status(401).json({ error: "Invalid refresh session" });
-    const user = db.prepare("SELECT email FROM users WHERE email = ?").get(decoded.email);
-    if (!user) return res.status(401).json({ error: "Account not found" });
-    const token = jwt.sign({ email: user.email, type: "access" }, process.env.JWT_SECRET, { expiresIn: "15m" });
+    if (decoded.type !== "refresh" || !decoded.jti) return res.status(401).json({ error: "Invalid refresh session" });
+    const session = db.prepare("SELECT s.jti, s.expires_at, s.revoked_at, u.email FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.jti = ? AND u.email = ?").get(decoded.jti, decoded.email);
+    if (!session || session.revoked_at || session.expires_at <= Date.now()) return res.status(401).json({ error: "Refresh session revoked or expired" });
+    const token = jwt.sign({ email: session.email, type: "access" }, process.env.JWT_SECRET, { expiresIn: "15m" });
     res.json({ token });
   } catch (err) {
     res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
@@ -168,44 +180,39 @@ app.post("/auth/refresh", (req, res) => {
 });
 
 // PROFILE
-app.get("/auth/profile", (req, res) => {
-  const authHeader = req.headers["authorization"];
-  if (!authHeader) return res.status(401).json({ error: "No token" });
-
-  const token = authHeader.split(" ")[1];
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const isBlacklisted = db.prepare("SELECT 1 FROM token_blacklist WHERE token = ?").get(token);
-    if (isBlacklisted) return res.status(401).json({ error: "Token expired" });
-
-    const row = db.prepare("SELECT username,email,created_at AS createdAt FROM users WHERE email = ?").get(decoded.email);
-    res.json(row);
-  } catch (err) {
-    res.status(401).json({ error: "Invalid token" });
-  }
+app.get("/auth/profile", requireAuth, (req, res) => {
+  const row = db.prepare("SELECT username,email,created_at AS createdAt FROM users WHERE id = ?").get(req.user.id);
+  if (!row) return res.status(404).json({ error: "Account not found" });
+  return res.json(row);
 });
 
 // LOGOUT
 app.post("/auth/logout", (req, res) => {
+  const cookieHeader = req.headers.cookie || "";
+  const refreshCookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("taskflow_refresh="));
+  if (refreshCookie) {
+    try {
+      const refreshToken = decodeURIComponent(refreshCookie.slice("taskflow_refresh=".length));
+      const refresh = jwt.verify(refreshToken, process.env.JWT_SECRET);
+      if (refresh.type === "refresh" && refresh.jti) {
+        db.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE jti = ? AND revoked_at IS NULL").run(Date.now(), refresh.jti);
+      }
+    } catch (_) { /* Always clear the browser cookie, even if it is invalid or expired. */ }
+  }
   const authHeader = req.headers["authorization"];
-  if (!authHeader) {
-    res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
-    return res.json({ message: "Logged out" });
+  if (authHeader) {
+    const [scheme, token] = authHeader.split(" ");
+    if (scheme === "Bearer" && token) {
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded.type === "access") {
+          db.prepare("INSERT OR REPLACE INTO token_blacklist (token, expires_at) VALUES (?, ?)").run(token, Number(decoded.exp) * 1000);
+        }
+      } catch (_) { /* Logout remains idempotent for expired access tokens. */ }
+    }
   }
-
-  const token = authHeader.split(" ")[1];
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const expiresAt = Number(decoded.exp) * 1000;
-    db.prepare("INSERT OR REPLACE INTO token_blacklist (token, expires_at) VALUES (?, ?)")
-      .run(token, expiresAt);
-    res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
-    res.json({ message: "Logged out" });
-  } catch (err) {
-    res.status(401).json({ error: "Invalid token" });
-  }
+  res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
+  return res.json({ message: "Logged out" });
 });
 
 
@@ -214,6 +221,7 @@ function requireAuth(req, res, next) {
   if (scheme !== "Bearer" || !token) return res.status(401).json({ error: "No token" });
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.type !== "access") return res.status(401).json({ error: "Invalid token type" });
     if (db.prepare("SELECT 1 FROM token_blacklist WHERE token = ?").get(token)) return res.status(401).json({ error: "Token expired" });
     const user = db.prepare("SELECT id, username, email FROM users WHERE email = ?").get(decoded.email);
     if (!user) return res.status(401).json({ error: "Invalid token" });
@@ -248,7 +256,9 @@ app.post("/auth/password", requireAuth, [
   }
   const passwordHash = await bcrypt.hash(req.body.newPassword, 12);
   db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(passwordHash, req.user.id);
-  res.json({ message: "Password updated successfully. Other signed-in sessions may remain active until their tokens expire." });
+  db.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").run(Date.now(), req.user.id);
+  res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
+  res.json({ message: "Password updated. Please sign in again on this device." });
 });
 
 app.get("/api/tasks", requireAuth, (req, res) => {

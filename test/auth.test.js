@@ -80,6 +80,29 @@ describe("JWT Auth API", function () {
     expect(profile.body.email).to.equal(email);
   });
 
+  it("revokes the refresh session on logout", async () => {
+    const agent = request.agent(app);
+    const username = unique("revoke");
+    const email = `${username}@example.com`;
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    const login = await agent.post("/auth/login").send({ email, password: "123456" });
+    expect(login.status).to.equal(200);
+    const logout = await agent.post("/auth/logout").set("Authorization", "Bearer " + login.body.token);
+    expect(logout.status).to.equal(200);
+    const refresh = await agent.post("/auth/refresh");
+    expect(refresh.status).to.equal(401);
+  });
+
+  it("rejects a refresh token when used as an access token", async () => {
+    const agent = request.agent(app);
+    const username = unique("wrong-type");
+    const email = `${username}@example.com`;
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    const refreshToken = jwt.sign({ email, type: "refresh" }, process.env.JWT_SECRET, { expiresIn: "5m" });
+    const response = await request(app).get("/auth/profile").set("Authorization", "Bearer " + refreshToken);
+    expect(response.status).to.equal(401);
+  });
+
   it("rejects login with a wrong password", async () => {
     const username = unique("wrong-password");
     const email = `${username}@example.com`;
