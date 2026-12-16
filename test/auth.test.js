@@ -151,3 +151,33 @@ describe("JWT Auth API", () => {
     expect(profileRes.body.username).to.equal(username);
   });
 });
+
+describe("User task API", () => {
+  async function createLoggedInUser() {
+    const username = unique("task-user"), email = username + "@example.com";
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    const login = await request(app).post("/auth/login").send({ email, password: "123456" });
+    return login.body.token;
+  }
+  it("creates, lists, updates, and deletes a task", async () => {
+    const token = await createLoggedInUser(), auth = { Authorization: "Bearer " + token };
+    const created = await request(app).post("/api/tasks").set(auth).send({ title:"Finish project",priority:"high",dueDate:"2026-12-20" });
+    expect(created.status).to.equal(201); expect(created.body.task.title).to.equal("Finish project");
+    const listed = await request(app).get("/api/tasks").set(auth); expect(listed.body.tasks).to.have.length(1);
+    const updated = await request(app).patch("/api/tasks/" + created.body.task.id).set(auth).send({ completed:true });
+    expect(updated.status).to.equal(200); expect(updated.body.task.completed).to.equal(1);
+    const deleted = await request(app).delete("/api/tasks/" + created.body.task.id).set(auth); expect(deleted.status).to.equal(200);
+    const after = await request(app).get("/api/tasks").set(auth); expect(after.body.tasks).to.have.length(0);
+  });
+  it("keeps tasks private between users", async () => {
+    const first = await createLoggedInUser(), second = await createLoggedInUser();
+    const created = await request(app).post("/api/tasks").set({Authorization:"Bearer "+first}).send({title:"Private task"});
+    const list = await request(app).get("/api/tasks").set({Authorization:"Bearer "+second});
+    expect(list.body.tasks).to.have.length(0);
+    const update = await request(app).patch("/api/tasks/" + created.body.task.id).set({Authorization:"Bearer "+second}).send({title:"Changed"});
+    expect(update.status).to.equal(404);
+  });
+  it("requires authentication", async () => {
+    const res = await request(app).get("/api/tasks"); expect(res.status).to.equal(401);
+  });
+});
