@@ -152,6 +152,33 @@ describe("JWT Auth API", () => {
   });
 });
 
+describe("Profile and password settings", () => {
+  async function signedIn() {
+    const username = unique("profile"), email = username + "@example.com";
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    const login = await request(app).post("/auth/login").send({ email, password: "123456" });
+    return { token: login.body.token, username, email };
+  }
+  it("updates only the authenticated user's username", async () => {
+    const user = await signedIn();
+    const response = await request(app).patch("/auth/profile").set({ Authorization: "Bearer " + user.token }).send({ username: "updated-name" });
+    expect(response.status).to.equal(200);
+    expect(response.body.profile.username).to.equal("updated-name");
+    expect(response.body.profile.email).to.equal(user.email);
+  });
+  it("requires the current password before changing password", async () => {
+    const user = await signedIn(), auth = { Authorization: "Bearer " + user.token };
+    const rejected = await request(app).post("/auth/password").set(auth).send({ currentPassword: "wrongpass", newPassword: "newpassword123" });
+    expect(rejected.status).to.equal(400);
+    const changed = await request(app).post("/auth/password").set(auth).send({ currentPassword: "123456", newPassword: "newpassword123" });
+    expect(changed.status).to.equal(200);
+    const oldLogin = await request(app).post("/auth/login").send({ email: user.email, password: "123456" });
+    const newLogin = await request(app).post("/auth/login").send({ email: user.email, password: "newpassword123" });
+    expect(oldLogin.status).to.equal(401);
+    expect(newLogin.status).to.equal(200);
+  });
+});
+
 describe("User task API", () => {
   async function createLoggedInUser() {
     const username = unique("task-user"), email = username + "@example.com";
