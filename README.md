@@ -13,6 +13,9 @@ Render's free service may take a short time to wake after inactivity.
 - Protected profile and task APIs; tasks are isolated by account
 - Create, edit, complete and delete tasks
 - Due dates and overdue detection for incomplete tasks past deadline
+- Task categories such as Work, Study and Personal
+- Monthly deadline calendar view
+- Account-scoped CSV export for spreadsheet analysis
 - Search by title; filter by status and priority
 - Dashboard metrics: total, completed, pending, overdue and completion rate
 - Visual charts for pending priority distribution and completion progress
@@ -61,14 +64,15 @@ Optional worker: `node agent-worker.js`.
 | POST | `/auth/logout` | Revoke current JWT |
 | GET | `/api/tasks` | List tasks; supports `status`, `priority`, `search` |
 | GET | `/api/tasks/stats` | Account-scoped metrics and priority counts |
-| POST | `/api/tasks` | Create task |
-| PATCH | `/api/tasks/:id` | Update task fields |
+| GET | `/api/tasks/export.csv` | Download the signed-in user's tasks as CSV |
+| POST | `/api/tasks` | Create task (optional category) |
+| PATCH | `/api/tasks/:id` | Update title, category, completion, priority or due date |
 | DELETE | `/api/tasks/:id` | Delete task |
 
 Status filters: `all`, `pending`, `completed`, `overdue`. Priority filters: `all`, `low`, `medium`, `high`. All task endpoints require `Authorization: Bearer <token>`.
 
 ## Tests
-Covers authentication, validation, token revocation, task CRUD, account isolation, deadline updates, filters, analytics and overdue behavior.
+Covers authentication, validation, token revocation, task CRUD, account isolation, deadline updates, filters, analytics, overdue behavior, task categories and CSV export isolation.
 
 ## Deployment notes
 Set `JWT_SECRET` in hosting environment variables. SQLite data is stored in `mydb.sqlite`; configure persistent storage so data survives instance replacement. Never commit secrets or production database files.
