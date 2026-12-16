@@ -256,3 +256,31 @@ describe("Overdue tasks and dashboard metrics", () => {
     expect(stats.body.priorityCounts.high).to.equal(1);
   });
 });
+
+ 
+describe("Task categories and CSV export", () => {
+  async function userToken() {
+    const username = unique("category"), email = username + "@example.com";
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    return (await request(app).post("/auth/login").send({ email, password: "123456" })).body.token;
+  }
+  it("creates and updates a task category", async () => {
+    const token = await userToken(), auth = { Authorization: "Bearer " + token };
+    const created = await request(app).post("/api/tasks").set(auth).send({ title: "Prepare report", category: "Work" });
+    expect(created.status).to.equal(201);
+    expect(created.body.task.category).to.equal("Work");
+    const updated = await request(app).patch("/api/tasks/" + created.body.task.id).set(auth).send({ category: "Study" });
+    expect(updated.status).to.equal(200);
+    expect(updated.body.task.category).to.equal("Study");
+  });
+  it("exports only the signed-in user's tasks as CSV", async () => {
+    const first = await userToken(), second = await userToken();
+    await request(app).post("/api/tasks").set({ Authorization: "Bearer " + first }).send({ title: "My export task", category: "Personal" });
+    await request(app).post("/api/tasks").set({ Authorization: "Bearer " + second }).send({ title: "Another user's task" });
+    const exported = await request(app).get("/api/tasks/export.csv").set({ Authorization: "Bearer " + first });
+    expect(exported.status).to.equal(200);
+    expect(exported.headers["content-type"]).to.include("text/csv");
+    expect(exported.text).to.include("My export task");
+    expect(exported.text).not.to.include("Another user's task");
+  });
+});
