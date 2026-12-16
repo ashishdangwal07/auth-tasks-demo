@@ -10,7 +10,22 @@ permissions:
 
 jobs:
   refresh:
+    if: "${{ !contains(github.event.head_commit.message, 'chore(security): update vulnerable dependencies') }}"
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: taskflow
+          POSTGRES_PASSWORD: taskflow_test
+          POSTGRES_DB: taskflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskflow -d taskflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,15 +35,25 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Upgrade direct vulnerable dependencies
-        run: npm install --package-lock-only --ignore-scripts mocha@latest --save-dev nodemailer@latest --save
-      - name: Apply compatible transitive fixes
-        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Upgrade Mocha
+        run: npm install --ignore-scripts --save-dev mocha@12.0.3
+      - name: Upgrade Nodemailer
+        run: npm install --ignore-scripts --save-prod nodemailer@latest
+      - name: Pin patched transitive dependencies
+        run: |
+          npm pkg set 'overrides.glob=14.0.9' 'overrides.minimatch=11.0.13'
+          npm install --ignore-scripts
       - name: Install exact lockfile
         run: npm ci
       - name: Run test suite
         run: npm test
+        env:
+          NODE_ENV: test
+          JWT_SECRET: test_secret
+          DATABASE_URL: postgres://taskflow:taskflow_test@localhost:5432/taskflow_test
+          PGSSL: disable
       - name: Generate fresh audit report
+        if: always()
         shell: bash
         run: |
           npm audit --json > npm-audit-after.json || true
@@ -36,8 +61,19 @@ jobs:
           const fs = require('fs');
           const report = JSON.parse(fs.readFileSync('npm-audit-after.json', 'utf8'));
           console.log('Fresh npm audit summary:', report.metadata?.vulnerabilities ?? 'No metadata');
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(name + ': ' + item.severity + ' | direct=' + item.isDirect + ' | fix=' + JSON.stringify(item.fixAvailable));
+          }
           NODE
+      - name: Upload fresh audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-after
+          path: npm-audit-after.json
+          if-no-files-found: error
       - name: Commit dependency manifest and lockfile
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
