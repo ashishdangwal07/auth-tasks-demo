@@ -152,7 +152,7 @@ app.get("/auth/profile", (req, res) => {
     const isBlacklisted = db.prepare("SELECT 1 FROM token_blacklist WHERE token = ?").get(token);
     if (isBlacklisted) return res.status(401).json({ error: "Token expired" });
 
-    const row = db.prepare("SELECT username,email FROM users WHERE email = ?").get(decoded.email);
+    const row = db.prepare("SELECT username,email,created_at AS createdAt FROM users WHERE email = ?").get(decoded.email);
     res.json(row);
   } catch (err) {
     res.status(401).json({ error: "Invalid token" });
@@ -189,6 +189,37 @@ function requireAuth(req, res, next) {
     req.user = user; next();
   } catch (err) { return res.status(401).json({ error: "Invalid token" }); }
 }
+// Update the signed-in user's display name.
+app.patch("/auth/profile", requireAuth, [
+  body("username").trim().notEmpty().isLength({ min: 3, max: 30 }).withMessage("Username must be between 3 and 30 characters")
+], (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  try {
+    db.prepare("UPDATE users SET username = ? WHERE id = ?").run(req.body.username.trim(), req.user.id);
+    const profile = db.prepare("SELECT username,email,created_at AS createdAt FROM users WHERE id = ?").get(req.user.id);
+    res.json({ profile });
+  } catch (err) {
+    res.status(409).json({ error: "That username is already taken." });
+  }
+});
+
+// Change password only after verifying the current password.
+app.post("/auth/password", requireAuth, [
+  body("currentPassword").isLength({ min: 6 }),
+  body("newPassword").isLength({ min: 8 }).withMessage("New password must be at least 8 characters")
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  const row = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(req.user.id);
+  if (!row || !(await bcrypt.compare(req.body.currentPassword, row.password_hash))) {
+    return res.status(400).json({ error: "Current password is incorrect." });
+  }
+  const passwordHash = await bcrypt.hash(req.body.newPassword, 12);
+  db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(passwordHash, req.user.id);
+  res.json({ message: "Password updated successfully. Other signed-in sessions may remain active until their tokens expire." });
+});
+
 app.get("/api/tasks", requireAuth, (req, res) => {
   const { status = "all", priority = "all", search = "" } = req.query;
   if (!["all", "pending", "completed", "overdue"].includes(status)) return res.status(400).json({ error: "Invalid status filter" });
