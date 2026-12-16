@@ -235,3 +235,24 @@ describe("Task filters and analytics", () => {
     expect(res.status).to.equal(400);
   });
 });
+
+
+describe("Overdue tasks and dashboard metrics", () => {
+  async function signedIn() {
+    const username = unique("late"), email = username + "@example.com";
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    return (await request(app).post("/auth/login").send({ email, password: "123456" })).body.token;
+  }
+  it("identifies overdue pending tasks but excludes completed tasks", async () => {
+    const token = await signedIn(), auth = { Authorization: "Bearer " + token };
+    const late = await request(app).post("/api/tasks").set(auth).send({ title: "Past deadline", dueDate: "2020-01-01", priority: "high" });
+    const done = await request(app).post("/api/tasks").set(auth).send({ title: "Completed old task", dueDate: "2020-01-01" });
+    await request(app).patch("/api/tasks/" + done.body.task.id).set(auth).send({ completed: true });
+    const overdue = await request(app).get("/api/tasks?status=overdue").set(auth);
+    expect(overdue.status).to.equal(200);
+    expect(overdue.body.tasks.map(task => task.id)).to.deep.equal([late.body.task.id]);
+    const stats = await request(app).get("/api/tasks/stats").set(auth);
+    expect(stats.body.overdue).to.equal(1);
+    expect(stats.body.priorityCounts.high).to.equal(1);
+  });
+});
