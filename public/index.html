@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18"><meta name="description" content="Taskflow is your personal productivity workspace for tasks, deadlines, reminders, calendar and progress insights."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Taskflow"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/taskflow.svg" type="image/svg+xml"><title>Taskflow — Workspace</title>
+<style>
+:root{--bg:#090d18;--panel:#111827;--panel2:#151f31;--line:#263247;--muted:#93a1b7;--text:#edf3ff;--accent:#8b7cff;--cyan:#55d6c2;--danger:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#24204b 0,transparent 36%),radial-gradient(ellipse at 100% 20%,#103b43 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}button,input{font:inherit}button{cursor:pointer}.shell{max-width:1160px;margin:auto;padding:26px 22px 50px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:58px}.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;letter-spacing:-.5px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#53d8c4);display:grid;place-items:center;color:#08111c;font-weight:900}.tag{color:var(--muted);font-size:13px}.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:45px;align-items:center;margin-bottom:48px}.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #3c4564;background:#171a34;color:#c6c0ff;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:700}.dot{width:7px;height:7px;background:var(--cyan);border-radius:50%;box-shadow:0 0 12px var(--cyan)}h1{font-size:clamp(40px,6vw,66px);line-height:1.03;letter-spacing:-2.8px;margin:20px 0 18px}h1 span{background:linear-gradient(90deg,#a69aff,#65e4d0);background-clip:text;color:transparent}.lead{color:var(--muted);font-size:17px;max-width:540px}.actions{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:750;transition:.2s}.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}.primary{background:linear-gradient(110deg,#9484ff,#6cdbcb);color:#09111d}.secondary{background:#1b2638;color:var(--text);border:1px solid var(--line)}.preview{border:1px solid #35415c;background:linear-gradient(145deg,#182238eF,#101827f5);border-radius:24px;padding:22px;box-shadow:0 28px 80px #0008;transform:rotate(1deg)}.preview-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.pill{font-size:11px;color:#76e7d4;background:#153b3b;padding:5px 9px;border-radius:30px}.preview-title{font-size:19px;font-weight:800}.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{padding:16px;border-radius:15px;background:#202c40;border:1px solid #344057}.stat b{display:block;font-size:25px}.stat small{color:var(--muted)}.bar{height:7px;border-radius:9px;background:#303c50;margin-top:13px;overflow:hidden}.bar i{display:block;width:72%;height:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));border-radius:9px}.section-title{font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 15px}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature,.card{background:#111a2aee;border:1px solid var(--line);border-radius:18px;padding:20px}.icon{width:38px;height:38px;border-radius:12px;background:#28264b;display:grid;place-items:center;margin-bottom:12px;font-size:18px}.feature h3{margin:0 0 6px}.feature p{margin:0;color:var(--muted);font-size:13px}.auth-wrap{max-width:440px;margin:35px auto}.card{padding:28px;background:#111a2af5;box-shadow:0 20px 60px #0005}.card h2{font-size:26px;letter-spacing:-.7px;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 22px}.field{margin:14px 0}.field label{display:block;color:#c4cede;font-size:13px;margin-bottom:7px}.field input{width:100%;background:#0b1321;border:1px solid #334057;border-radius:11px;padding:12px 13px;color:var(--text);outline:none}.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8b7cff22}.full{width:100%;margin-top:8px}.switch{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}.link{color:#b9b0ff;background:none;border:0;font-weight:700}.notice{display:none;margin:12px 0;padding:10px 12px;border-radius:10px;font-size:13px;background:#34202b;color:#ffb2bf}.notice.ok{background:#14352f;color:#9ef0dc}.dashboard{display:none}.dashhead{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.dashhead h1{font-size:36px;letter-spacing:-1.5px;margin:0}.dashgrid{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}.profileline{display:flex;align-items:center;gap:14px}.avatar{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#9484ff,#65dcca);display:grid;place-items:center;color:#0b1220;font-weight:900;font-size:20px}.muted{color:var(--muted)}.taskform{display:flex;gap:9px;margin:16px 0}.taskform input{flex:1;min-width:0;background:#0b1321;border:1px solid #334057;border-radius:11px;padding:11px;color:var(--text)}.tasklist{display:grid;gap:9px}.analytics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 18px}.metric{background:#0c1524;border:1px solid #253248;border-radius:12px;padding:13px}.metric b{display:block;font-size:24px}.metric small{color:var(--muted)}.filters{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.filters input,.filters select{min-width:0;background:#0b1321;border:1px solid #334057;border-radius:10px;padding:9px;color:var(--text)}.filters input{flex:1}.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 20px}.chart-card{background:#0c1524;border:1px solid #253248;border-radius:13px;padding:14px}.chart-title{font-size:13px;font-weight:750;margin-bottom:12px}.chart-row{display:grid;grid-template-columns:58px 1fr 28px;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:9px 0}.chart-track{height:8px;background:#263247;border-radius:20px;overflow:hidden}.chart-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--accent),var(--cyan));width:0}.overdue-metric{border-color:#814052;background:#291723}.task.overdue{border-color:#814052}.due-badge{font-size:11px;color:#ff9eae;background:#3a1d2b;border-radius:20px;padding:3px 7px;white-space:nowrap}.task-error{color:#ff9eae;background:#321b27;border:1px solid #6b3547;padding:12px;border-radius:10px;font-size:13px}.calendar{background:#0c1524;border:1px solid #253248;border-radius:14px;padding:14px;margin:14px 0 20px}.calendar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.calendar-nav{display:flex;gap:7px}.calendar-nav button,.export-btn{border:1px solid #334057;background:#1b2638;color:var(--text);border-radius:9px;padding:7px 10px}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.calendar-dayname{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}.calendar-cell{min-height:68px;background:#111b2b;border:1px solid #253248;border-radius:8px;padding:5px;font-size:11px;min-width:0}.calendar-cell.muted-day{opacity:.35}.calendar-cell.today{border-color:var(--cyan)}.calendar-date{font-weight:800}.calendar-event{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9ee9dd;background:#173a3b;border-radius:4px;padding:2px 4px;margin-top:3px;font-size:10px}.task-category{font-size:11px;color:#c4bbff;background:#29264b;border-radius:20px;padding:3px 7px;white-space:nowrap}.taskform select{min-width:95px}@media(max-width:620px){.calendar-cell{min-height:52px;padding:3px}.calendar-event{font-size:9px}.calendar-dayname{font-size:10px}}@media(max-width:620px){.chart-grid{grid-template-columns:1fr}.taskform{flex-wrap:wrap}.taskform #taskInput{flex-basis:100%}.taskform input[type=date]{flex:1;max-width:none!important}.taskform select{flex:1}.taskform button{flex:1}.filters>*{flex:1 1 100%}.task{align-items:flex-start;flex-wrap:wrap}.task span{min-width:calc(100% - 40px)}.task-actions{margin-left:auto}}@media(max-width:480px){.analytics{grid-template-columns:repeat(2,1fr)}}.task{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#0c1524;border:1px solid #253248;border-radius:11px}.task.done span{text-decoration:line-through;color:#718099}.task input{accent-color:var(--cyan)}.task span{flex:1;overflow-wrap:anywhere}.task-actions{display:flex;gap:7px}.edit{border:1px solid #334057;background:#1b2638;color:var(--text);border-radius:8px;padding:5px 9px;font-size:12px}.delete{border:0;background:none;color:#8794aa;font-size:18px}.empty{color:var(--muted);font-size:13px;padding:10px 0}.foot{color:#65738a;text-align:center;font-size:12px;margin-top:45px}.hidden{display:none!important}
+@media(max-width:800px){.hero{grid-template-columns:1fr;gap:28px}.preview{transform:none}.features{grid-template-columns:1fr}.dashgrid{grid-template-columns:1fr}.top{margin-bottom:36px}.hero{margin-bottom:35px}}@media(max-width:480px){.shell{padding:18px 15px 35px}.top{margin-bottom:30px}.tag{display:none}h1{letter-spacing:-1.8px}.dashhead{align-items:flex-start;flex-direction:column}.dashhead h1{font-size:31px}.card{padding:21px}}
+
+/* Native-app inspired three-tab workspace */
+.dashboard{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.tab-pages{min-width:0}.tab-page{display:none;animation:tabIn .22s ease}.tab-page.active{display:block}
+@keyframes tabIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.bottom-nav{position:fixed;z-index:50;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:7px;background:rgba(17,24,39,.88);border:1px solid rgba(148,163,184,.22);border-radius:22px;box-shadow:0 14px 45px #0008;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);width:min(390px,calc(100% - 28px))}
+.nav-item{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;border:0;border-radius:16px;background:transparent;color:#9aa9bf;font-weight:700;transition:background .2s,color .2s}
+.nav-item span{font-size:18px}.nav-item small{font-size:12px}.nav-item.active{background:linear-gradient(135deg,#38345f,#17413f);color:#eafcf8}
+#page-calendar .calendar{margin-top:0}#page-insights .analytics{margin-top:0}
+@media(min-width:900px){.bottom-nav{width:390px;bottom:22px}.tab-pages{max-width:900px;margin:0 auto}}
+@media(max-width:620px){.dashboard{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.bottom-nav{bottom:calc(10px + env(safe-area-inset-bottom));border-radius:20px}.nav-item{min-height:50px}.nav-item small{font-size:11px}.tab-page .card{padding:18px}}\n.account-card{max-width:680px;margin:0 auto}.account-card h2{margin:0 0 5px}.account-card h3{margin:0 0 12px}.account-card .field input{width:100%;min-height:44px}.account-card input[readonly]{opacity:.72;cursor:not-allowed}.account-divider{height:1px;background:var(--line);margin:25px 0}.account-note{font-size:12px;margin-top:16px}.bottom-nav{max-width:430px}.account-card .btn:disabled{opacity:.65;cursor:wait}
+
+/* Taskflow motion system: subtle, tactile and mobile-friendly */
+:root{--motion-fast:160ms;--motion-normal:260ms;--motion-slow:460ms;--ease-out:cubic-bezier(.16,1,.3,1);--ease-spring:cubic-bezier(.2,.85,.25,1.25)}
+@media(prefers-reduced-motion:no-preference){
+ body{animation:appFade .55s var(--ease-out) both}
+ .shell>.top{animation:riseIn .55s .04s var(--ease-out) both}
+ .hero>div:first-child{animation:riseIn .65s .08s var(--ease-out) both}
+ .preview{animation:previewIn .8s .12s var(--ease-out) both}
+ .feature{animation:riseIn .55s var(--ease-out) both}
+ .feature:nth-child(2){animation-delay:.08s}.feature:nth-child(3){animation-delay:.16s}
+ .btn,.nav-item,.edit,.delete,.calendar-nav button,.export-btn{transition:transform var(--motion-fast) var(--ease-out),background var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,filter var(--motion-fast) ease}
+ .btn:hover,.edit:hover,.calendar-nav button:hover,.export-btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0003}
+ .btn:active,.nav-item:active,.edit:active,.delete:active,.calendar-nav button:active,.export-btn:active{transform:scale(.96)}
+ .primary:hover{filter:brightness(1.12)}
+ .field input,.taskform input,.taskform select,.filters input,.filters select{transition:border-color var(--motion-fast),box-shadow var(--motion-fast),background var(--motion-fast)}
+ .field input:focus,.taskform input:focus,.taskform select:focus,.filters input:focus,.filters select:focus{box-shadow:0 0 0 4px #8b7cff24;border-color:var(--accent)}
+ .card,.metric,.chart-card,.calendar,.feature{transition:transform var(--motion-normal) var(--ease-out),border-color var(--motion-normal),box-shadow var(--motion-normal)}
+ .task{animation:taskIn .32s var(--ease-out) both;transition:transform var(--motion-fast) var(--ease-out),border-color var(--motion-fast),background var(--motion-fast)}
+ .task:hover{transform:translateX(3px);border-color:#465777;background:#101c2e}
+ .task.done{animation:taskDone .35s var(--ease-out)}
+ .task input{transition:transform var(--motion-fast) var(--ease-spring)}
+ .task input:checked{transform:scale(1.18)}
+ .tab-page.active{animation:pageIn .34s var(--ease-out) both}
+ .nav-item.active{animation:navPop .28s var(--ease-spring) both}
+ .nav-item.active span{display:inline-block;animation:iconPop .3s var(--ease-spring) both}
+ .metric{animation:riseIn .38s var(--ease-out) both}
+ .metric:nth-child(2){animation-delay:.04s}.metric:nth-child(3){animation-delay:.08s}.metric:nth-child(4){animation-delay:.12s}.metric:nth-child(5){animation-delay:.16s}
+ .chart-fill{transition:width .7s var(--ease-out)}
+ .bar i{animation:barGrow .9s .2s var(--ease-out) both;transform-origin:left}
+ .avatar{transition:transform .35s var(--ease-spring),box-shadow .25s}
+ .avatar:hover{transform:rotate(-7deg) scale(1.07);box-shadow:0 8px 25px #8b7cff44}
+ .calendar-cell{transition:transform var(--motion-fast) var(--ease-out),border-color var(--motion-fast),background var(--motion-fast)}
+ .calendar-cell:hover{transform:translateY(-2px);border-color:#596989;background:#17243a}
+}
+@keyframes appFade{from{opacity:0}to{opacity:1}}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes previewIn{from{opacity:0;transform:translateY(18px) rotate(3deg) scale(.97)}to{opacity:1;transform:translateY(0) rotate(1deg) scale(1)}}
+@keyframes taskIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes taskDone{50%{transform:scale(.985);background:#15312f}to{transform:scale(1)}}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes navPop{from{transform:scale(.94)}to{transform:scale(1)}}
+@keyframes iconPop{from{transform:scale(.7) rotate(-12deg)}to{transform:scale(1) rotate(0)}}
+@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+
+/* Light appearance */
+:root[data-theme="light"]{--bg:#f3f6fc;--panel:#fff;--panel2:#edf2fa;--line:#dce3ef;--muted:#64748b;--text:#172033;--accent:#6556d9;--cyan:#138f80;--danger:#c43f5a}
+:root[data-theme="light"] body{background:radial-gradient(ellipse at 15% 0%,#e7e2ff 0,transparent 36%),radial-gradient(ellipse at 100% 20%,#d8f3ed 0,transparent 28%),var(--bg)}
+:root[data-theme="light"] .preview,:root[data-theme="light"] .card,:root[data-theme="light"] .feature{background:#ffffffed;border-color:#dce3ef;box-shadow:0 16px 45px #26365312}
+:root[data-theme="light"] .stat,:root[data-theme="light"] .metric,:root[data-theme="light"] .chart-card,:root[data-theme="light"] .calendar,:root[data-theme="light"] .task{background:#f8faff;border-color:#dce3ef}
+:root[data-theme="light"] .field input,:root[data-theme="light"] .taskform input,:root[data-theme="light"] .taskform select,:root[data-theme="light"] .filters input,:root[data-theme="light"] .filters select{background:#fff;color:#172033;border-color:#cbd5e1}
+:root[data-theme="light"] .secondary,:root[data-theme="light"] .edit,:root[data-theme="light"] .calendar-nav button,:root[data-theme="light"] .export-btn{background:#edf2fa;color:#172033;border-color:#d5deeb}
+:root[data-theme="light"] .bottom-nav{background:rgba(255,255,255,.88);border-color:#d5deeb;box-shadow:0 14px 40px #26365322}
+:root[data-theme="light"] .nav-item{color:#64748b}
+:root[data-theme="light"] .nav-item.active{background:linear-gradient(135deg,#e8e4ff,#d9f5ee);color:#24304a}
+:root[data-theme="light"] .calendar-cell{background:#fff;border-color:#dce3ef}
+:root[data-theme="light"] .calendar-event{background:#d9f5ee;color:#126d62}
+:root[data-theme="light"] .task-category{background:#e9e6ff;color:#5143b4}
+:root[data-theme="light"] .chart-track{background:#e2e8f0}
+:root[data-theme="light"] .chart-fill{background:linear-gradient(90deg,#6556d9,#138f80)}
+:root[data-theme="light"] .completion-donut-hole{background:#f8faff}
+.task.dragging{opacity:.42;transform:scale(.985);border-style:dashed}
+.task.drag-target{border-color:var(--cyan);box-shadow:0 0 0 2px color-mix(in srgb,var(--cyan) 22%,transparent)}
+.task[draggable="true"]{cursor:grab;touch-action:pan-y}
+.task[draggable="true"]:active{cursor:grabbing}
+.reminder-badge{font-size:11px;color:#9fe7dc;background:#173a3b;border-radius:20px;padding:3px 7px;white-space:nowrap}
+:root[data-theme="light"] .reminder-badge{color:#126d62;background:#d9f5ee}
+@media(prefers-reduced-motion:no-preference){.task.dragging{transition:none}}
+
+/* SaaS finishing pass: consistent surfaces, hierarchy and keyboard focus */
+:root{--radius-card:20px;--surface-shadow:0 12px 34px rgba(0,0,0,.12);--focus-ring:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+:where(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dashboard .card{border-radius:var(--radius-card);box-shadow:var(--surface-shadow)}
+.dashboard .dashgrid>.card:first-child{min-width:0}
+.dashboard .dashgrid>aside.card{align-self:start;position:sticky;top:18px}
+.dashboard .section-title{display:flex;align-items:center;gap:9px;letter-spacing:1.15px}
+.dashboard .section-title:after{content:"";height:1px;flex:1;background:var(--line);opacity:.8}
+.dashboard .profileline{padding:2px 0}
+.dashboard .profileline b{font-size:16px;letter-spacing:-.2px}
+.dashboard .metric{border-radius:14px;min-width:0}
+.dashboard .metric b{font-variant-numeric:tabular-nums;letter-spacing:-.7px}
+.dashboard .chart-card,.dashboard .calendar{border-radius:15px}
+.dashboard .taskform{align-items:stretch}
+.dashboard .taskform input,.dashboard .taskform select,.dashboard .filters input,.dashboard .filters select{min-height:43px}
+.dashboard .task{border-radius:13px;min-width:0}
+.dashboard .task-actions button{min-height:32px;min-width:34px}
+.dashboard .empty{padding:20px 14px;text-align:center;border:1px dashed var(--line);border-radius:13px}
+.state-card{display:grid;gap:8px;justify-items:center;text-align:center;padding:26px 16px;border:1px dashed var(--line);border-radius:14px;background:rgba(127,145,175,.035);color:var(--muted)}
+.state-card strong{font-size:14px;color:var(--text)}
+.state-card p{font-size:12px;line-height:1.5;margin:0;max-width:290px}
+.state-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(113,139,190,.12);font-size:18px}
+.state-card.error .state-icon{background:rgba(225,90,110,.12)}
+.state-action{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:8px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:4px}
+.state-action.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.state-loading{display:grid;gap:10px;padding:12px 2px}
+.state-skeleton{height:58px;border-radius:12px;background:linear-gradient(90deg,rgba(130,145,170,.07),rgba(130,145,170,.16),rgba(130,145,170,.07));background-size:200% 100%;animation:state-shimmer 1.35s ease-in-out infinite}
+@keyframes state-shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.state-skeleton{animation:none}}
+:root[data-theme="light"] .dashboard .card{box-shadow:0 12px 32px rgba(31,48,76,.07)}
+:root[data-theme="light"] .dashboard .section-title:after{background:#dce3ef}
+@media(max-width:800px){
+ .dashboard .dashgrid>aside.card{position:static}
+ .dashboard .dashgrid>.card:first-child{padding:clamp(16px,4vw,22px)}
+}
+@media(max-width:480px){
+ .dashboard .analytics{gap:8px}
+ .dashboard .metric{padding:11px}
+ .dashboard .metric b{font-size:22px}
+ .dashboard .taskform{gap:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .dashboard .card{transition:box-shadow .22s ease,border-color .22s ease}
+ .dashboard .card:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand"><div class="logo">T</div>taskflow<span style="color:var(--cyan)">.</span></div><div class="tag">A calmer way to get things done</div></header>
+<main id="landing">
+<section class="hero"><div><div class="eyebrow"><i class="dot"></i> YOUR PERSONAL WORKSPACE</div><h1>Less chaos.<br><span>More momentum.</span></h1><p class="lead">Plan your day, stay on top of deadlines and understand your progress — all from one calm workspace that works across your devices.</p><div class="actions"><button class="btn primary" onclick="showAuth('register')">Create free account ↗</button><button class="btn secondary" onclick="showAuth('login')">Sign in</button></div></div>
+<div class="preview"><div class="preview-head"><div><div class="muted" style="font-size:12px">WORKSPACE OVERVIEW</div><div class="preview-title">Your day, in focus.</div></div><span class="pill">● READY</span></div><div class="statgrid"><div class="stat"><small>Stay organized</small><b>01</b><small>One clear next step</small></div><div class="stat"><small>Keep moving</small><b>24/7</b><small>Your workspace access</small></div></div><div style="margin-top:18px;color:#cbd5e5;font-size:13px">Build a little progress every day<div class="bar"><i></i></div></div></div></section>
+<div class="section-title">Everything you need to stay on track</div><section class="features"><article class="feature"><div class="icon">✓</div><h3>Tasks that stay in sync</h3><p>Create, organize, prioritize and reorder your tasks. Your work is saved to your account.</p></article><article class="feature"><div class="icon">◷</div><h3>Deadlines & reminders</h3><p>Plan ahead with a monthly calendar, due dates and custom in-app reminders.</p></article><article class="feature"><div class="icon">▥</div><h3>Insights that matter</h3><p>Track completion, overdue work and priorities with a clear analytics dashboard.</p></article></section>
+</main>
+<section id="auth" class="auth-wrap hidden"><div class="card"><button class="link" onclick="showLanding()">← Back</button><h2 id="authTitle" style="margin-top:16px">Create your account</h2><p class="sub" id="authSub">Start with a few details.</p><div id="notice" class="notice"></div><form id="authForm"><div class="field" id="usernameField"><label for="username">Username</label><input id="username" autocomplete="username" minlength="3" maxlength="30" placeholder="Your name"></div><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></div><button class="btn primary full" id="submitBtn">Create account</button></form><div class="switch"><span id="switchText">Already have an account?</span> <button class="link" id="switchBtn" onclick="toggleAuth()">Sign in</button></div></div></section>
+<section id="dashboard" class="dashboard"><div class="dashhead"><div><div class="section-title" style="margin-bottom:6px">YOUR WORKSPACE</div><h1>Welcome back.</h1><div class="muted">A little progress adds up.</div></div><div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn secondary hidden" id="installApp">Install app ↓</button><button class="btn secondary" id="themeToggle" type="button" aria-label="Switch color theme">☀️ Light</button><button class="btn secondary" onclick="logout()">Log out ↗</button></div></div><div class="dashgrid"><div class="card"><div class="profileline"><div class="avatar" id="avatar">U</div><div><b id="profileName">Your profile</b><div class="muted" id="profileEmail">Loading…</div></div></div><div style="height:1px;background:var(--line);margin:22px 0"></div><div class="section-title">Task analytics</div><div class="analytics"><div class="metric"><b id="statTotal">0</b><small>Total</small></div><div class="metric"><b id="statCompleted">0</b><small>Completed</small></div><div class="metric"><b id="statPending">0</b><small>Pending</small></div><div class="metric"><b id="statRate">0%</b><small>Completion rate</small></div><div class="metric overdue-metric"><b id="statOverdue">0</b><small>Overdue tasks</small></div></div><div class="chart-grid"><div class="chart-card"><div class="chart-title">Pending tasks by priority</div><div id="priorityChart" aria-live="polite"></div></div><div class="chart-card"><div class="chart-title">Completion progress</div><div id="completionChart" aria-live="polite"></div></div></div><div class="section-title">Personal checklist</div><p class="muted" style="font-size:13px;margin-top:-8px">Tasks are securely saved to your account and sync across devices.</p><form id="taskForm" class="taskform"><input id="taskInput" maxlength="120" placeholder="Add a task for today…" required><input id="taskDueDate" type="date" aria-label="Task due date" title="Due date" style="max-width:145px;background:#0b1321;border:1px solid #334057;border-radius:11px;padding:10px;color:var(--text)"><input id="taskReminder" type="datetime-local" aria-label="Custom reminder date and time" title="Reminder" style="max-width:190px;background:#0b1321;border:1px solid #334057;border-radius:11px;padding:10px;color:var(--text)"><input id="taskCategory" maxlength="40" placeholder="Category" aria-label="Task category" style="max-width:120px;background:#0b1321;border:1px solid #334057;border-radius:11px;padding:10px;color:var(--text)"><select id="taskPriority" aria-label="Task priority" style="background:#0b1321;border:1px solid #334057;border-radius:11px;padding:10px;color:var(--text)"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select><button class="btn primary">Add</button></form><div style="display:flex;justify-content:flex-end;margin:10px 0"><button type="button" class="export-btn" id="exportTasks">Export CSV ↓</button></div><div class="filters"><input id="taskSearch" type="search" placeholder="Search tasks…"><select id="statusFilter" aria-label="Filter by status"><option value="all">All status</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="overdue">Overdue</option></select><select id="priorityFilter" aria-label="Filter by priority"><option value="all">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div><div class="calendar"><div class="calendar-head"><b>Deadline calendar</b><div class="calendar-nav"><button type="button" id="calendarPrev" aria-label="Previous month">‹</button><b id="calendarMonth"></b><button type="button" id="calendarNext" aria-label="Next month">›</button></div></div><div id="calendarGrid" class="calendar-grid"></div></div><div id="taskList" class="tasklist"></div></div><aside class="card"><div class="section-title">Account status</div><div style="font-size:22px;font-weight:800;margin:5px 0">You're signed in <span style="color:var(--cyan)">●</span></div><p class="muted" style="font-size:13px">Your session is connected to the Taskflow authentication API.</p><div style="height:1px;background:var(--line);margin:20px 0"></div><div class="section-title">Quick note</div><p class="muted" style="font-size:13px">Your tasks are linked to your account and protected by your sign-in session.</p></aside></div></section>
+<footer class="foot">TASKFLOW · SIMPLE TOOLS. CLEAR FOCUS.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);let mode='register';let token=null;let reminderTasks=[];let dragTaskId=null;let touchHoldTimer=null;let touchDragging=false;
+async function refreshAccessToken(){try{const response=await fetch('/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'}});if(!response.ok){token=null;return false}const data=await response.json();token=data.token;return true}catch(error){token=null;return false}}
+function showLanding(){$('landing').classList.remove('hidden');$('auth').classList.add('hidden');$('dashboard').style.display='none'}
+function showAuth(next){mode=next;$('landing').classList.add('hidden');$('dashboard').style.display='none';$('auth').classList.remove('hidden');$('authTitle').textContent=mode==='register'?'Create your account':'Welcome back';$('authSub').textContent=mode==='register'?'Start with a few details.':'Sign in to continue to your workspace.';$('usernameField').classList.toggle('hidden',mode==='login');$('username').required=mode==='register';$('submitBtn').textContent=mode==='register'?'Create account':'Sign in';$('switchText').textContent=mode==='register'?'Already have an account?':"Don't have an account?";$('switchBtn').textContent=mode==='register'?'Sign in':'Create account';$('notice').style.display='none'}
+function toggleAuth(){showAuth(mode==='register'?'login':'register')}
+function notice(message,ok=false){$('notice').textContent=message;$('notice').className='notice'+(ok?' ok':'');$('notice').style.display='block'}
+async function api(url,options={},retried=false){let res;try{res=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}})}catch(error){throw new Error('Network error. Check your connection and try again.')}if(res.status===401&&!retried&&token&&!url.startsWith('/auth/')){const restored=await refreshAccessToken();if(restored){const headers={...(options.headers||{}),Authorization:'Bearer '+token};return api(url,{...options,headers},true)}}const data=await res.json().catch(()=>({}));if(!res.ok){if(res.status===401&&token&&url!=='/auth/login'){token=null;showAuth('login');notice('Your session expired. Please sign in again.')}throw new Error(data.error||data.message||data.errors?.[0]?.msg||('Request failed ('+res.status+'). Please try again.'))}return data}
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();$('submitBtn').disabled=true;$('submitBtn').textContent='Please wait…';try{const payload={email:$('email').value.trim(),password:$('password').value};if(mode==='register'){payload.username=$('username').value.trim();await api('/auth/register',{method:'POST',body:JSON.stringify(payload)});notice('Account created. You can now sign in.',true);mode='login';$('authTitle').textContent='Welcome back';$('authSub').textContent='Your account is ready. Sign in to continue.';$('usernameField').classList.add('hidden');$('username').required=false;$('submitBtn').textContent='Sign in';$('switchText').textContent="Don't have an account?";$('switchBtn').textContent='Create account';return}const data=await api('/auth/login',{method:'POST',body:JSON.stringify(payload)});token=data.token;await loadDashboard()}catch(err){notice(err.message)}finally{$('submitBtn').disabled=false;if($('submitBtn').textContent==='Please wait…')$('submitBtn').textContent=mode==='register'?'Create account':'Sign in'}});
+async function loadDashboard(){try{const profile=await api('/auth/profile',{headers:{Authorization:'Bearer '+token}});$('profileName').textContent=profile.username||'User';$('profileEmail').textContent=profile.email||'';$('avatar').textContent=(profile.username||'U').charAt(0).toUpperCase();if($('settingsUsername'))$('settingsUsername').value=profile.username||'';if($('settingsEmail'))$('settingsEmail').value=profile.email||'';if($('accountCreated'))$('accountCreated').textContent=profile.createdAt?'Member since '+new Date(profile.createdAt+'Z').toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';$('landing').classList.add('hidden');$('auth').classList.add('hidden');$('dashboard').style.display='block';await renderTasks();await renderCalendar()}catch(e){sessionStorage.removeItem(TOKEN_KEY);token=null;showAuth('login');notice('Your session expired. Please sign in again.')}}
+async function logout(){try{await fetch('/auth/logout',{method:'POST',headers:token?{Authorization:'Bearer '+token}:{}})}catch(e){}token=null;showLanding()}
+
+function applyTheme(theme){document.documentElement.dataset.theme=theme;localStorage.setItem('taskflow_theme',theme);const button=$('themeToggle');if(button){button.textContent=theme==='light'?'🌙 Dark':'☀️ Light';button.setAttribute('aria-label',theme==='light'?'Switch to dark mode':'Switch to light mode')}}
+applyTheme(localStorage.getItem('taskflow_theme')||'dark');$('themeToggle')?.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light'));
+function renderPriorityChart(counts={}){const max=Math.max(1,counts.low||0,counts.medium||0,counts.high||0);$('priorityChart').innerHTML=['high','medium','low'].map(key=>'<div class="chart-row"><span>'+key[0].toUpperCase()+key.slice(1)+'</span><div class="chart-track"><div class="chart-fill" style="width:'+(((counts[key]||0)/max)*100)+'%"></div></div><b>'+(counts[key]||0)+'</b></div>').join('')}
+function renderCompletionChart(rate){$('completionChart').innerHTML='<div style="display:flex;align-items:center;gap:14px"><div style="width:88px;height:88px;border-radius:50%;background:conic-gradient(var(--cyan) '+rate+'%,#263247 0);display:grid;place-items:center;flex:none"><div style="width:64px;height:64px;border-radius:50%;background:#0c1524;display:grid;place-items:center;font-weight:800">'+rate+'%</div></div><div class="muted" style="font-size:12px">Tasks completed<br><b style="color:var(--text)">'+rate+'%</b> of all tasks</div></div>'}
+function renderState(container,{kind='empty',icon='✓',title,description,actionLabel,action,secondaryLabel,secondaryAction}){
+ const card=document.createElement('div');card.className='state-card'+(kind==='error'?' error':'');card.setAttribute('role',kind==='error'?'alert':'status');
+ const symbol=document.createElement('span');symbol.className='state-icon';symbol.textContent=icon;
+ const heading=document.createElement('strong');heading.textContent=title;
+ const copy=document.createElement('p');copy.textContent=description;
+ card.append(symbol,heading,copy);
+ if(actionLabel){const button=document.createElement('button');button.type='button';button.className='state-action primary';button.textContent=actionLabel;button.addEventListener('click',action);card.append(button)}
+ if(secondaryLabel){const button=document.createElement('button');button.type='button';button.className='state-action';button.textContent=secondaryLabel;button.addEventListener('click',secondaryAction);card.append(button)}
+ container.replaceChildren(card);
+}
+function renderLoading(container,label){
+ const wrapper=document.createElement('div');wrapper.className='state-loading';wrapper.setAttribute('role','status');wrapper.setAttribute('aria-label',label);
+ for(let i=0;i<3;i++){const line=document.createElement('div');line.className='state-skeleton';wrapper.append(line)}
+ container.replaceChildren(wrapper);
+}
+async function renderStats(){try{const s=await api('/api/tasks/stats',{headers:{Authorization:'Bearer '+token}});$('statTotal').textContent=s.total;$('statCompleted').textContent=s.completed;$('statPending').textContent=s.pending;$('statRate').textContent=s.completionRate+'%';$('statOverdue').textContent=s.overdue;renderPriorityChart(s.priorityCounts);renderCompletionChart(s.completionRate)}catch(error){['statTotal','statCompleted','statPending','statRate','statOverdue'].forEach(id=>$(id).textContent='—');notice('Analytics could not refresh. '+error.message)}}
+async function renderTasks(){
+ const list=$('taskList');renderLoading(list,'Loading your tasks');
+ try{
+  const params=new URLSearchParams({status:$('statusFilter').value,priority:$('priorityFilter').value,search:$('taskSearch').value});
+  const data=await api('/api/tasks?'+params.toString(),{headers:{Authorization:'Bearer '+token}});
+  list.innerHTML='';
+  if(!data.tasks.length){
+   const hasFilters=$('statusFilter').value!=='all'||$('priorityFilter').value!=='all'||$('taskSearch').value.trim()!=='';
+   if(hasFilters){
+    renderState(list,{kind:'empty',icon:'⌕',title:'No matching tasks',description:'Try changing your search or filters to find what you need.',actionLabel:'Clear filters',action:()=>{$('statusFilter').value='all';$('priorityFilter').value='all';$('taskSearch').value='';renderTasks()}});
+   }else{
+    renderState(list,{kind:'empty',icon:'✓',title:'You’re all clear',description:'Your task list is empty. Add a task above and it will appear here.',actionLabel:'Create your first task',action:()=>$('taskInput').focus()});
+   }
+   await renderStats();await renderCalendar();return;
+  }
+  reminderTasks=data.tasks;checkDueReminders(data.tasks);data.tasks.forEach(task=>{
+   const isOverdue=!task.completed&&task.dueDate&&new Date(task.dueDate+'T00:00:00')<new Date(new Date().toDateString());const row=document.createElement('label');row.className='task'+(task.completed?' done':'')+(isOverdue?' overdue':'');
+   const check=document.createElement('input');check.type='checkbox';check.checked=Boolean(task.completed);
+   check.addEventListener('change',async()=>{try{await api('/api/tasks/'+task.id,{method:'PATCH',headers:{Authorization:'Bearer '+token},body:JSON.stringify({completed:check.checked})});await renderTasks()}catch(err){notice(err.message)}});
+   row.draggable=true;row.dataset.taskId=task.id;row.addEventListener('dragstart',event=>{dragTaskId=String(task.id);row.classList.add('dragging');event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',dragTaskId)});row.addEventListener('dragend',()=>{row.classList.remove('dragging');document.querySelectorAll('.task.drag-target').forEach(el=>el.classList.remove('drag-target'));dragTaskId=null});row.addEventListener('dragover',event=>{event.preventDefault();if(String(task.id)!==dragTaskId)row.classList.add('drag-target')});row.addEventListener('dragleave',()=>row.classList.remove('drag-target'));row.addEventListener('drop',async event=>{event.preventDefault();row.classList.remove('drag-target');const sourceId=event.dataTransfer.getData('text/plain')||dragTaskId;const source=list.querySelector('[data-task-id="'+sourceId+'"]');if(!source||source===row)return;const rect=row.getBoundingClientRect();list.insertBefore(source,event.clientY>rect.top+rect.height/2?row.nextSibling:row);await persistTaskOrder(list)});
+   row.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch'||event.target.closest('button,input'))return;const startX=event.clientX,startY=event.clientY;touchHoldTimer=setTimeout(()=>{touchDragging=true;row.classList.add('dragging');if(navigator.vibrate)navigator.vibrate(20)},420);row._touchMove=move=>{if(!touchDragging)return;move.preventDefault();const target=document.elementFromPoint(move.clientX,move.clientY)?.closest('.task[data-task-id]');if(target&&target!==row){const rect=target.getBoundingClientRect();list.insertBefore(row,move.clientY>rect.top+rect.height/2?target.nextSibling:target)}};row._touchEnd=async()=>{clearTimeout(touchHoldTimer);if(touchDragging){touchDragging=false;row.classList.remove('dragging');await persistTaskOrder(list)}row.removeEventListener('pointermove',row._touchMove);row.removeEventListener('pointerup',row._touchEnd);row.removeEventListener('pointercancel',row._touchEnd)};row.addEventListener('pointermove',row._touchMove);row.addEventListener('pointerup',row._touchEnd);row.addEventListener('pointercancel',row._touchEnd);});
+   const span=document.createElement('span');span.textContent=task.title+' · '+task.priority+(task.dueDate?' · due '+task.dueDate:'');const category=document.createElement('small');category.className='task-category';category.textContent=task.category||'General';
+   const actions=document.createElement('div');actions.className='task-actions';if(task.reminderAt){const reminder=document.createElement('small');reminder.className='reminder-badge';reminder.textContent='⏰ '+new Date(task.reminderAt).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});actions.append(reminder)}
+   const edit=document.createElement('button');edit.type='button';edit.className='edit';edit.textContent='Edit';
+   edit.addEventListener('click',async()=>{const title=window.prompt('Edit task title:',task.title);if(title===null)return;if(!title.trim()){notice('Task title cannot be empty.');return}const dueDate=window.prompt('Due date (YYYY-MM-DD). Leave blank to remove:',task.dueDate||'');if(dueDate===null)return;const categoryName=window.prompt('Category (e.g. Work, Study, Personal):',task.category||'General');if(categoryName===null)return;const reminderValue=window.prompt('Reminder date/time (YYYY-MM-DDTHH:mm). Leave blank to remove:',task.reminderAt?task.reminderAt.slice(0,16):'');if(reminderValue===null)return;if(reminderValue&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted'){notice('Allow notifications in your browser to use reminders.');return}}try{await api('/api/tasks/'+task.id,{method:'PATCH',headers:{Authorization:'Bearer '+token},body:JSON.stringify({title:title.trim(),dueDate:dueDate.trim()||null,category:categoryName.trim()||'General',reminderAt:reminderValue.trim()?new Date(reminderValue).toISOString():null})});await renderTasks()}catch(err){notice(err.message)}});
+   const del=document.createElement('button');del.type='button';del.className='delete';del.textContent='×';del.setAttribute('aria-label','Delete task');
+   del.addEventListener('click',async()=>{try{await api('/api/tasks/'+task.id,{method:'DELETE',headers:{Authorization:'Bearer '+token}});await renderTasks()}catch(err){notice(err.message)}});
+   if(isOverdue){const badge=document.createElement('small');badge.className='due-badge';badge.textContent='OVERDUE';actions.append(badge)}actions.append(edit,del);row.append(check,span,category,actions);list.append(row);
+  });
+  await renderStats();await renderCalendar();
+ }catch(err){renderState(list,{kind:'error',icon:'!',title:'Tasks couldn’t load',description:err.message,actionLabel:'Try again',action:renderTasks})}
+}
+
+let calendarCursor
+
+let calendarCursor=new Date();calendarCursor.setDate(1);
+async function persistTaskOrder(list){try{const rows=[...list.querySelectorAll('.task[data-task-id]')];for(let index=0;index<rows.length;index++)await api('/api/tasks/'+rows[index].dataset.taskId,{method:'PATCH',headers:{Authorization:'Bearer '+token},body:JSON.stringify({sortOrder:index})});await renderTasks()}catch(error){notice('Could not save task order: '+error.message);await renderTasks()}}
+async function refreshAllReminders(){if(!token)return;try{const data=await api('/api/tasks?status=all',{headers:{Authorization:'Bearer '+token}});reminderTasks=data.tasks;checkDueReminders(reminderTasks)}catch(error){}}
+function checkDueReminders(tasks){if(!('Notification'in window)||Notification.permission!=='granted')return;const now=Date.now();const sent=JSON.parse(localStorage.getItem('taskflow_notified_reminders')||'{}');tasks.forEach(task=>{const reminderKey=task.id+':'+task.reminderAt;if(!task.completed&&task.reminderAt&&new Date(task.reminderAt).getTime()<=now&&!sent[reminderKey]){const title='Taskflow reminder';const options={body:task.title,tag:'taskflow-task-'+task.id,icon:'/icons/taskflow.svg'};if('serviceWorker'in navigator)navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>new Notification(title,options.body));else new Notification(title,options);sent[reminderKey]=true}});localStorage.setItem('taskflow_notified_reminders',JSON.stringify(sent))}
+setInterval(refreshAllReminders,30000);
+function dateKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
+async function renderCalendar(){
+ const grid=$('calendarGrid');renderLoading(grid,'Loading calendar');
+ try{
+  const result=await api('/api/tasks?status=all',{headers:{Authorization:'Bearer '+token}});
+  const tasksByDate={};result.tasks.filter(task=>task.dueDate).forEach(task=>{(tasksByDate[task.dueDate] ||= []).push(task)});
+  const year=calendarCursor.getFullYear(),month=calendarCursor.getMonth();
+  $('calendarMonth').textContent=calendarCursor.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const first=new Date(year,month,1),offset=first.getDay(),days=new Date(year,month+1,0).getDate(),prevDays=new Date(year,month,0).getDate();
+  const today=dateKey(new Date());const cells=[];
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(day=>cells.push('<div class="calendar-dayname">'+day+'</div>'));
+  for(let i=0;i<42;i++){
+   let date,muted=false;
+   if(i<offset){date=new Date(year,month-1,prevDays-offset+i+1);muted=true}
+   else if(i>=offset+days){date=new Date(year,month+1,i-offset-days+1);muted=true}
+   else date=new Date(year,month,i-offset+1);
+   const key=dateKey(date),items=tasksByDate[key]||[];
+   const events=items.slice(0,2).map(task=>'<span class="calendar-event" title="'+escapeHtml(task.title)+'">'+escapeHtml(task.title)+'</span>').join('');
+   const more=items.length>2?'<span class="calendar-event">+'+(items.length-2)+' more</span>':'';
+   cells.push('<div class="calendar-cell'+(muted?' muted-day':'')+(key===today?' today':'')+'"><div class="calendar-date">'+date.getDate()+'</div>'+events+more+'</div>');
+  }
+  grid.innerHTML=cells.join('');
+ }catch(error){renderState(grid,{kind:'error',icon:'!',title:'Calendar unavailable',description:error.message,actionLabel:'Reload calendar',action:renderCalendar})}
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+$('calendarPrev').addEventListener('click',()=>{calendarCursor.setMonth(calendarCursor.getMonth()-1);renderCalendar()});
+$('calendarNext').addEventListener('click',()=>{calendarCursor.setMonth(calendarCursor.getMonth()+1);renderCalendar()});
+$('exportTasks').addEventListener('click',async()=>{
+ const button=$('exportTasks');button.disabled=true;button.textContent='Preparing…';
+ try{const response=await fetch('/api/tasks/export.csv',{headers:{Authorization:'Bearer '+token}});if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.error||'Could not export tasks')}const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='taskflow-tasks.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);notice('Your CSV export is ready.',true)}
+ catch(error){notice(error.message)}finally{button.disabled=false;button.textContent='Export CSV ↓'}
+});
+
+let searchTimer;
+$('taskSearch').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(renderTasks,250)});
+$('statusFilter').addEventListener('change',renderTasks);
+$('priorityFilter').addEventListener('change',renderTasks);
+$('taskForm').addEventListener('submit',async e=>{
+ e.preventDefault();const title=$('taskInput').value.trim();if(!title)return;
+ const button=$('taskForm').querySelector('button');button.disabled=true;
+ try{const reminderValue=$('taskReminder').value;if(reminderValue&&new Date(reminderValue)<=new Date())throw new Error('Choose a reminder time in the future.');if(reminderValue&&'Notification'in window&&Notification.permission==='default'){const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Allow notifications in your browser to use reminders.');}await api('/api/tasks',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify({title,priority:$('taskPriority').value,dueDate:$('taskDueDate').value||null,category:$('taskCategory').value.trim()||'General',reminderAt:reminderValue?new Date(reminderValue).toISOString():null})});$('taskInput').value='';$('taskDueDate').value='';$('taskCategory').value='';$('taskReminder').value='';await renderTasks()}
+ catch(err){notice(err.message)}finally{button.disabled=false}
+});
+
+function setupDashboardTabs(){
+ const dashboard=$('dashboard'),head=dashboard.querySelector('.dashhead'),grid=dashboard.querySelector('.dashgrid'),main=grid.querySelector('.card'),aside=grid.querySelector('aside');
+ const profile=main.querySelector('.profileline'),analyticsTitle=main.querySelector('.section-title'),analytics=main.querySelector('.analytics'),charts=main.querySelector('.chart-grid');
+ const checklistTitle=[...main.querySelectorAll('.section-title')].find(el=>el.textContent.trim()==='Personal checklist');
+ const checklistText=checklistTitle.nextElementSibling,form=$('taskForm'),exportRow=$('exportTasks').parentElement,filters=main.querySelector('.filters'),list=$('taskList'),calendar=main.querySelector('.calendar');
+ const pages=document.createElement('div');pages.className='tab-pages';
+ const tasks=document.createElement('section');tasks.className='tab-page active';tasks.id='page-tasks';
+ const calendarPage=document.createElement('section');calendarPage.className='tab-page';calendarPage.id='page-calendar';
+ const insights=document.createElement('section');insights.className='tab-page';insights.id='page-insights';
+ const account=document.createElement('section');account.className='tab-page';account.id='page-account';
+ account.innerHTML='<article class="card account-card"><div class="section-title">PROFILE DETAILS</div><h2>Account settings</h2><p class="muted">Manage the details connected to your Taskflow account.</p><form id="profileForm"><div class="field"><label for="settingsUsername">Display name</label><input id="settingsUsername" minlength="3" maxlength="30" required autocomplete="username"></div><div class="field"><label for="settingsEmail">Email address</label><input id="settingsEmail" type="email" readonly aria-readonly="true"></div><p class="muted" id="accountCreated"></p><button class="btn primary" id="saveProfile" type="submit">Save profile</button></form><div class="account-divider"></div><div class="section-title">SECURITY</div><h3>Change password</h3><form id="passwordForm"><div class="field"><label for="currentPassword">Current password</label><input id="currentPassword" type="password" required autocomplete="current-password"></div><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"></div><div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div><button class="btn secondary" id="savePassword" type="submit">Update password</button></form><p class="muted account-note">Your email address is currently read-only. Password changes require your current password.</p><div id="accountNotice" class="notice" role="status" aria-live="polite"></div></article>';
+ tasks.append(profile,checklistTitle,checklistText,form,exportRow,filters,list);
+ calendarPage.append(calendar);
+ insights.append(analyticsTitle,analytics,charts);
+ pages.append(tasks,calendarPage,insights,account);grid.replaceWith(pages);
+ if(aside)aside.remove();
+ const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','Main navigation');
+ nav.innerHTML='<button class="nav-item active" data-tab="tasks"><span>✓</span><small>Tasks</small></button><button class="nav-item" data-tab="calendar"><span>▦</span><small>Calendar</small></button><button class="nav-item" data-tab="insights"><span>◷</span><small>Insights</small></button><button class="nav-item" data-tab="account"><span>⚙</span><small>Account</small></button>';
+ head.after(nav);
+ nav.addEventListener('click',event=>{const button=event.target.closest('[data-tab]');if(!button)return;const tab=button.dataset.tab;nav.querySelectorAll('.nav-item').forEach(item=>item.classList.toggle('active',item===button));pages.querySelectorAll('.tab-page').forEach(page=>page.classList.toggle('active',page.id==='page-'+tab));});
+ $('profileForm').addEventListener('submit',async event=>{event.preventDefault();const button=$('saveProfile');button.disabled=true;button.textContent='Saving…';try{const result=await api('/auth/profile',{method:'PATCH',headers:{Authorization:'Bearer '+token},body:JSON.stringify({username:$('settingsUsername').value.trim()})});$('profileName').textContent=result.profile.username;$('avatar').textContent=result.profile.username.charAt(0).toUpperCase();$('settingsUsername').value=result.profile.username;showAccountNotice('Profile updated successfully.',true)}catch(error){showAccountNotice(error.message)}finally{button.disabled=false;button.textContent='Save profile'}});
+ $('passwordForm').addEventListener('submit',async event=>{event.preventDefault();const currentPassword=$('currentPassword').value,newPassword=$('newPassword').value;if(newPassword!==$('confirmPassword').value){showAccountNotice('New passwords do not match.');return}if(currentPassword===newPassword){showAccountNotice('Choose a different new password.');return}const button=$('savePassword');button.disabled=true;button.textContent='Updating…';try{await api('/auth/password',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify({currentPassword,newPassword})});$('passwordForm').reset();showAccountNotice('Password updated successfully.',true)}catch(error){showAccountNotice(error.message)}finally{button.disabled=false;button.textContent='Update password'}});
+}
+function showAccountNotice(message,ok=false){const notice=$('accountNotice');notice.textContent=message;notice.className='notice'+(ok?' ok':'');notice.style.display='block'}
+
+
+let deferredInstallPrompt=null;
+const installButton=$('installApp');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;if(installButton)installButton.classList.remove('hidden')});
+if(installButton){installButton.addEventListener('click',async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installButton.classList.add('hidden')})}
+window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;if(installButton)installButton.classList.add('hidden')});
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(error=>console.warn('Taskflow offline support unavailable:',error)))}
+
+setupDashboardTabs();
+
+(async()=>{if(await refreshAccessToken())await loadDashboard();else showLanding()})();
+</script>
+</body></html>

@@ -1,0 +1,22 @@
+# Node.js dependencies
+node_modules/
+
+# Environment variables (secret keys, passwords)
+.env
+
+# SQLite database file (local only, not needed on GitHub)
+mydb.sqlite
+
+# Tooling artifacts
+.swarm
+.claude-flow
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS specific files
+.DS_Store
+Thumbs.db
+.claude/

@@ -1,0 +1,19 @@
+{
+  "name": "Taskflow — Personal Workspace",
+  "short_name": "Taskflow",
+  "description": "A focused workspace for tasks, deadlines and progress.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d18",
+  "theme_color": "#090d18",
+  "icons": [
+    {
+      "src": "/icons/taskflow.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
