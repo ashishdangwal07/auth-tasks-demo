@@ -68,7 +68,8 @@ describe("JWT Auth API", () => {
     const login = await agent.post("/auth/login").send({ email, password: "123456" });
     expect(login.status).to.equal(200);
     expect(login.headers["set-cookie"].some(cookie => cookie.includes("taskflow_refresh=") && cookie.includes("HttpOnly"))).to.equal(true);
-    const restored = await agent.post("/auth/refresh");
+    const refreshCookie = login.headers["set-cookie"].find(cookie => cookie.startsWith("taskflow_refresh=")).split(";")[0];
+    const restored = await agent.post("/auth/refresh").set("Cookie", refreshCookie);
     expect(restored.status).to.equal(200);
     expect(restored.body).to.have.property("token");
     const profile = await agent.get("/auth/profile").set("Authorization", "Bearer " + restored.body.token);
