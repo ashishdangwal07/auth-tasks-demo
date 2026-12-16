@@ -12,6 +12,20 @@ jobs:
   refresh:
     if: "${{ !contains(github.event.head_commit.message, 'chore(security): update vulnerable dependencies') }}"
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: taskflow
+          POSTGRES_PASSWORD: taskflow_test
+          POSTGRES_DB: taskflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskflow -d taskflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +35,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Upgrade Mocha to audit-recommended compatible release
+      - name: Upgrade Mocha
         run: npm install --ignore-scripts --save-dev mocha@11.4.0
       - name: Upgrade Nodemailer
         run: npm install --ignore-scripts --save-prod nodemailer@latest
@@ -31,7 +45,13 @@ jobs:
         run: npm ci
       - name: Run test suite
         run: npm test
+        env:
+          NODE_ENV: test
+          JWT_SECRET: test_secret
+          DATABASE_URL: postgres://taskflow:taskflow_test@localhost:5432/taskflow_test
+          PGSSL: disable
       - name: Generate fresh audit report
+        if: always()
         shell: bash
         run: |
           npm audit --json > npm-audit-after.json || true
@@ -44,12 +64,14 @@ jobs:
           }
           NODE
       - name: Upload fresh audit report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: npm-audit-after
           path: npm-audit-after.json
           if-no-files-found: error
       - name: Commit dependency manifest and lockfile
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
