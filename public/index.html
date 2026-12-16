@@ -215,8 +215,6 @@ async function renderTasks(){
  }catch(err){renderState(list,{kind:'error',icon:'!',title:'Tasks couldn’t load',description:err.message,actionLabel:'Try again',action:renderTasks})}
 }
 
-let calendarCursor
-
 let calendarCursor=new Date();calendarCursor.setDate(1);
 async function persistTaskOrder(list){try{const rows=[...list.querySelectorAll('.task[data-task-id]')];for(let index=0;index<rows.length;index++)await api('/api/tasks/'+rows[index].dataset.taskId,{method:'PATCH',headers:{Authorization:'Bearer '+token},body:JSON.stringify({sortOrder:index})});await renderTasks()}catch(error){notice('Could not save task order: '+error.message);await renderTasks()}}
 async function refreshAllReminders(){if(!token)return;try{const data=await api('/api/tasks?status=all',{headers:{Authorization:'Bearer '+token}});reminderTasks=data.tasks;checkDueReminders(reminderTasks)}catch(error){}}
