@@ -98,9 +98,7 @@ describe("JWT Auth API", function () {
     const username = unique("wrong-type");
     const email = `${username}@example.com`;
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
-    const login = await agent.post("/auth/login").send({ email, password: "123456" });
-    const cookie = login.headers["set-cookie"].find(value => value.startsWith("taskflow_refresh=")).split(";")[0];
-    const refreshToken = decodeURIComponent(cookie.slice("taskflow_refresh=".length));
+    const refreshToken = jwt.sign({ email, type: "refresh" }, process.env.JWT_SECRET, { expiresIn: "5m" });
     const response = await request(app).get("/auth/profile").set("Authorization", "Bearer " + refreshToken);
     expect(response.status).to.equal(401);
   });
