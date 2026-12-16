@@ -136,8 +136,35 @@ app.post("/auth/login", authRateLimiter, async (req, res) => {
   const match = await bcrypt.compare(password, row.password_hash);
   if (!match) return res.status(401).json({ error: "Invalid credentials" });
 
-  const token = jwt.sign({ email: row.email }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  const token = jwt.sign({ email: row.email, type: "access" }, process.env.JWT_SECRET, { expiresIn: "15m" });
+  const refreshToken = jwt.sign({ email: row.email, type: "refresh" }, process.env.JWT_SECRET, { expiresIn: "30d" });
+  res.cookie("taskflow_refresh", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/auth",
+    maxAge: 30 * 24 * 60 * 60 * 1000
+  });
   res.json({ token });
+});
+
+// Restore a session after a page reload or deployment using the HttpOnly refresh cookie.
+app.post("/auth/refresh", (req, res) => {
+  const cookieHeader = req.headers.cookie || "";
+  const refreshCookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("taskflow_refresh="));
+  if (!refreshCookie) return res.status(401).json({ error: "No refresh session" });
+  const refreshToken = decodeURIComponent(refreshCookie.slice("taskflow_refresh=".length));
+  try {
+    const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
+    if (decoded.type !== "refresh") return res.status(401).json({ error: "Invalid refresh session" });
+    const user = db.prepare("SELECT email FROM users WHERE email = ?").get(decoded.email);
+    if (!user) return res.status(401).json({ error: "Account not found" });
+    const token = jwt.sign({ email: user.email, type: "access" }, process.env.JWT_SECRET, { expiresIn: "15m" });
+    res.json({ token });
+  } catch (err) {
+    res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
+    return res.status(401).json({ error: "Refresh session expired. Please sign in again." });
+  }
 });
 
 // PROFILE
@@ -162,7 +189,10 @@ app.get("/auth/profile", (req, res) => {
 // LOGOUT
 app.post("/auth/logout", (req, res) => {
   const authHeader = req.headers["authorization"];
-  if (!authHeader) return res.status(401).json({ error: "No token" });
+  if (!authHeader) {
+    res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
+    return res.json({ message: "Logged out" });
+  }
 
   const token = authHeader.split(" ")[1];
 
@@ -171,6 +201,7 @@ app.post("/auth/logout", (req, res) => {
     const expiresAt = Number(decoded.exp) * 1000;
     db.prepare("INSERT OR REPLACE INTO token_blacklist (token, expires_at) VALUES (?, ?)")
       .run(token, expiresAt);
+    res.clearCookie("taskflow_refresh", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/auth" });
     res.json({ message: "Logged out" });
   } catch (err) {
     res.status(401).json({ error: "Invalid token" });

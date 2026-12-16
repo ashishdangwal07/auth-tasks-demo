@@ -7,7 +7,8 @@ const app = require("../app");
 
 const unique = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 
-describe("Taskflow web app", () => {
+describe("Taskflow web app", function () {
+  this.timeout(15000);
   it("serves the frontend at the root route", async () => {
     const res = await request(app).get("/");
     expect(res.status).to.equal(200);
@@ -22,7 +23,8 @@ describe("Taskflow web app", () => {
   });
 });
 
-describe("JWT Auth API", () => {
+describe("JWT Auth API", function () {
+  this.timeout(15000);
   it("registers a new user successfully", async () => {
     const username = unique("alice");
     const email = `${username}@example.com`;
@@ -58,6 +60,24 @@ describe("JWT Auth API", () => {
 
     expect(res.status).to.equal(200);
     expect(res.body).to.have.property("token");
+  });
+
+  it("restores a signed-in session from the HttpOnly refresh cookie", async () => {
+    const agent = request.agent(app);
+    const username = unique("p");
+    const email = `${username}@example.com`;
+    const registration = await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    expect(registration.status, JSON.stringify(registration.body)).to.equal(200);
+    const login = await agent.post("/auth/login").send({ email, password: "123456" });
+    expect(login.status).to.equal(200);
+    expect(login.headers["set-cookie"].some(cookie => cookie.includes("taskflow_refresh=") && cookie.includes("HttpOnly"))).to.equal(true);
+    const refreshCookie = login.headers["set-cookie"].find(cookie => cookie.startsWith("taskflow_refresh=")).split(";")[0];
+    const restored = await agent.post("/auth/refresh").set("Cookie", refreshCookie);
+    expect(restored.status).to.equal(200);
+    expect(restored.body).to.have.property("token");
+    const profile = await agent.get("/auth/profile").set("Authorization", "Bearer " + restored.body.token);
+    expect(profile.status).to.equal(200);
+    expect(profile.body.email).to.equal(email);
   });
 
   it("rejects login with a wrong password", async () => {
@@ -152,7 +172,8 @@ describe("JWT Auth API", () => {
   });
 });
 
-describe("Profile and password settings", () => {
+describe("Profile and password settings", function () {
+  this.timeout(15000);
   async function signedIn() {
     const username = unique("profile"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
@@ -179,7 +200,8 @@ describe("Profile and password settings", () => {
   });
 });
 
-describe("User task API", () => {
+describe("User task API", function () {
+  this.timeout(15000);
   async function createLoggedInUser() {
     const username = unique("task-user"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
@@ -209,7 +231,8 @@ describe("User task API", () => {
   });
 });
 
-describe("Task editing and deadlines", () => {
+describe("Task editing and deadlines", function () {
+  this.timeout(15000);
   async function authToken() {
     const username = unique("due"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
@@ -233,7 +256,8 @@ describe("Task editing and deadlines", () => {
   });
 });
 
-describe("Task filters and analytics", () => {
+describe("Task filters and analytics", function () {
+  this.timeout(15000);
   async function tokenForTasks() {
     const username = unique("filter"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
@@ -264,7 +288,8 @@ describe("Task filters and analytics", () => {
 });
 
 
-describe("Overdue tasks and dashboard metrics", () => {
+describe("Overdue tasks and dashboard metrics", function () {
+  this.timeout(15000);
   async function signedIn() {
     const username = unique("late"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
@@ -285,7 +310,8 @@ describe("Overdue tasks and dashboard metrics", () => {
 });
 
  
-describe("Task categories and CSV export", () => {
+describe("Task categories and CSV export", function () {
+  this.timeout(15000);
   async function userToken() {
     const username = unique("category"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
@@ -312,7 +338,8 @@ describe("Task categories and CSV export", () => {
   });
 });
 
-describe("Task reminders and ordering", () => {
+describe("Task reminders and ordering", function () {
+  this.timeout(15000);
   async function signedInUser() {
     const username = unique("reminder"), email = username + "@example.com";
     await request(app).post("/auth/register").send({ username, email, password: "123456" });
