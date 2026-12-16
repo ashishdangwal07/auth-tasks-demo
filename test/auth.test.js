@@ -284,3 +284,32 @@ describe("Task categories and CSV export", () => {
     expect(exported.text).not.to.include("Another user's task");
   });
 });
+
+describe("Task reminders and ordering", () => {
+  async function signedInUser() {
+    const username = unique("reminder"), email = username + "@example.com";
+    await request(app).post("/auth/register").send({ username, email, password: "123456" });
+    return (await request(app).post("/auth/login").send({ email, password: "123456" })).body.token;
+  }
+  it("stores custom reminder times and returns task ordering", async () => {
+    const token = await signedInUser(), auth = { Authorization: "Bearer " + token };
+    const reminderAt = "2027-01-02T10:30:00.000Z";
+    const first = await request(app).post("/api/tasks").set(auth).send({ title: "Reminder task", reminderAt });
+    const second = await request(app).post("/api/tasks").set(auth).send({ title: "Second task" });
+    expect(first.status).to.equal(201);
+    expect(first.body.task.reminderAt).to.equal(reminderAt);
+    expect(first.body.task.sortOrder).to.equal(0);
+    expect(second.body.task.sortOrder).to.equal(1);
+    const reordered = await request(app).patch("/api/tasks/" + second.body.task.id).set(auth).send({ sortOrder: 0 });
+    expect(reordered.status).to.equal(200);
+    expect(reordered.body.task.sortOrder).to.equal(0);
+  });
+  it("does not expose another user's reminder or ordering", async () => {
+    const first = await signedInUser(), second = await signedInUser();
+    const created = await request(app).post("/api/tasks").set({ Authorization: "Bearer " + first }).send({ title: "Private reminder", reminderAt: "2027-01-02T10:30:00.000Z" });
+    const list = await request(app).get("/api/tasks").set({ Authorization: "Bearer " + second });
+    expect(list.body.tasks).to.have.length(0);
+    const update = await request(app).patch("/api/tasks/" + created.body.task.id).set({ Authorization: "Bearer " + second }).send({ sortOrder: 0 });
+    expect(update.status).to.equal(404);
+  });
+});
