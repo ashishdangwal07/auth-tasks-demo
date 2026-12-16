@@ -1,4 +1,4 @@
-﻿require("dotenv").config();
+require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
@@ -71,6 +71,10 @@ db.prepare(`
   )
 `).run();
 db.prepare("DELETE FROM token_blacklist WHERE expires_at < ?").run(Date.now());
+
+
+db.prepare(`CREATE TABLE IF NOT EXISTS user_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low','medium','high')), due_date TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)`).run();
+db.prepare('CREATE INDEX IF NOT EXISTS idx_user_tasks_user_id ON user_tasks(user_id)').run();
 
 const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -161,6 +165,56 @@ app.post("/auth/logout", (req, res) => {
   } catch (err) {
     res.status(401).json({ error: "Invalid token" });
   }
+});
+
+
+function requireAuth(req, res, next) {
+  const [scheme, token] = (req.headers.authorization || "").split(" ");
+  if (scheme !== "Bearer" || !token) return res.status(401).json({ error: "No token" });
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (db.prepare("SELECT 1 FROM token_blacklist WHERE token = ?").get(token)) return res.status(401).json({ error: "Token expired" });
+    const user = db.prepare("SELECT id, username, email FROM users WHERE email = ?").get(decoded.email);
+    if (!user) return res.status(401).json({ error: "Invalid token" });
+    req.user = user; next();
+  } catch (err) { return res.status(401).json({ error: "Invalid token" }); }
+}
+app.get("/api/tasks", requireAuth, (req, res) => {
+  const tasks = db.prepare("SELECT id,title,completed,priority,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE user_id=? ORDER BY created_at DESC,id DESC").all(req.user.id);
+  res.json({ tasks });
+});
+app.post("/api/tasks", requireAuth, [
+  body("title").trim().notEmpty().withMessage("Task title is required").isLength({ max: 120 }).withMessage("Task title must be 120 characters or fewer"),
+  body("priority").optional().isIn(["low","medium","high"]).withMessage("Priority must be low, medium, or high"),
+  body("dueDate").optional({ values: "falsy" }).isISO8601().withMessage("Due date must be a valid date")
+], (req, res) => {
+  const errors = validationResult(req); if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  const { title, priority = "medium", dueDate = null } = req.body;
+  const result = db.prepare("INSERT INTO user_tasks (user_id,title,priority,due_date) VALUES (?,?,?,?)").run(req.user.id,title,priority,dueDate);
+  const task = db.prepare("SELECT id,title,completed,priority,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(result.lastInsertRowid,req.user.id);
+  res.status(201).json({ task });
+});
+app.patch("/api/tasks/:id", requireAuth, [
+  body("title").optional().trim().notEmpty().isLength({ max: 120 }),
+  body("completed").optional().isBoolean(),
+  body("priority").optional().isIn(["low","medium","high"]),
+  body("dueDate").optional({ values: "null" }).isISO8601()
+], (req, res) => {
+  const errors = validationResult(req); if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  const fields = ["title","completed","priority","dueDate"].filter(k => Object.prototype.hasOwnProperty.call(req.body,k));
+  if (!fields.length) return res.status(400).json({ error: "Provide at least one task field to update" });
+  const columns = { title:"title", completed:"completed", priority:"priority", dueDate:"due_date" };
+  const values = fields.map(k => k === "completed" ? (req.body[k] ? 1 : 0) : req.body[k]);
+  const assignments = fields.map(k => columns[k] + " = ?"); assignments.push("updated_at = CURRENT_TIMESTAMP");
+  const result = db.prepare("UPDATE user_tasks SET " + assignments.join(", ") + " WHERE id = ? AND user_id = ?").run(...values,Number(req.params.id),req.user.id);
+  if (!result.changes) return res.status(404).json({ error: "Task not found" });
+  const task = db.prepare("SELECT id,title,completed,priority,due_date AS dueDate,created_at AS createdAt,updated_at AS updatedAt FROM user_tasks WHERE id=? AND user_id=?").get(Number(req.params.id),req.user.id);
+  res.json({ task });
+});
+app.delete("/api/tasks/:id", requireAuth, (req, res) => {
+  const result = db.prepare("DELETE FROM user_tasks WHERE id=? AND user_id=?").run(Number(req.params.id),req.user.id);
+  if (!result.changes) return res.status(404).json({ error: "Task not found" });
+  res.json({ message: "Task deleted" });
 });
 
 module.exports = app;
