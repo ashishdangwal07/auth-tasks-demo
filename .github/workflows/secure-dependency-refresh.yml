@@ -1,0 +1,50 @@
+name: Secure dependency refresh
+
+"on":
+  push:
+    branches:
+      - security/dependency-audit-fix
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: security/dependency-audit-fix
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Upgrade direct vulnerable dependencies
+        run: npm install --package-lock-only --ignore-scripts mocha@latest --save-dev nodemailer@latest --save
+      - name: Apply compatible transitive fixes
+        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Install exact lockfile
+        run: npm ci
+      - name: Run test suite
+        run: npm test
+      - name: Generate fresh audit report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-after.json || true
+          node - <<'NODE'
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit-after.json', 'utf8'));
+          console.log('Fresh npm audit summary:', report.metadata?.vulnerabilities ?? 'No metadata');
+          NODE
+      - name: Commit dependency manifest and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency changes to commit"
+          else
+            git commit -m "chore(security): update vulnerable dependencies"
+            git push origin HEAD:security/dependency-audit-fix
+          fi
