@@ -18,6 +18,53 @@
 #page-calendar .calendar{margin-top:0}#page-insights .analytics{margin-top:0}
 @media(min-width:900px){.bottom-nav{width:390px;bottom:22px}.tab-pages{max-width:900px;margin:0 auto}}
 @media(max-width:620px){.dashboard{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.bottom-nav{bottom:calc(10px + env(safe-area-inset-bottom));border-radius:20px}.nav-item{min-height:50px}.nav-item small{font-size:11px}.tab-page .card{padding:18px}}
+
+/* Taskflow motion system: subtle, tactile and mobile-friendly */
+:root{--motion-fast:160ms;--motion-normal:260ms;--motion-slow:460ms;--ease-out:cubic-bezier(.16,1,.3,1);--ease-spring:cubic-bezier(.2,.85,.25,1.25)}
+@media(prefers-reduced-motion:no-preference){
+ body{animation:appFade .55s var(--ease-out) both}
+ .shell>.top{animation:riseIn .55s .04s var(--ease-out) both}
+ .hero>div:first-child{animation:riseIn .65s .08s var(--ease-out) both}
+ .preview{animation:previewIn .8s .12s var(--ease-out) both}
+ .feature{animation:riseIn .55s var(--ease-out) both}
+ .feature:nth-child(2){animation-delay:.08s}.feature:nth-child(3){animation-delay:.16s}
+ .btn,.nav-item,.edit,.delete,.calendar-nav button,.export-btn{transition:transform var(--motion-fast) var(--ease-out),background var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,filter var(--motion-fast) ease}
+ .btn:hover,.edit:hover,.calendar-nav button:hover,.export-btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0003}
+ .btn:active,.nav-item:active,.edit:active,.delete:active,.calendar-nav button:active,.export-btn:active{transform:scale(.96)}
+ .primary:hover{filter:brightness(1.12)}
+ .field input,.taskform input,.taskform select,.filters input,.filters select{transition:border-color var(--motion-fast),box-shadow var(--motion-fast),background var(--motion-fast)}
+ .field input:focus,.taskform input:focus,.taskform select:focus,.filters input:focus,.filters select:focus{box-shadow:0 0 0 4px #8b7cff24;border-color:var(--accent)}
+ .card,.metric,.chart-card,.calendar,.feature{transition:transform var(--motion-normal) var(--ease-out),border-color var(--motion-normal),box-shadow var(--motion-normal)}
+ .task{animation:taskIn .32s var(--ease-out) both;transition:transform var(--motion-fast) var(--ease-out),border-color var(--motion-fast),background var(--motion-fast)}
+ .task:hover{transform:translateX(3px);border-color:#465777;background:#101c2e}
+ .task.done{animation:taskDone .35s var(--ease-out)}
+ .task input{transition:transform var(--motion-fast) var(--ease-spring)}
+ .task input:checked{transform:scale(1.18)}
+ .tab-page.active{animation:pageIn .34s var(--ease-out) both}
+ .nav-item.active{animation:navPop .28s var(--ease-spring) both}
+ .nav-item.active span{display:inline-block;animation:iconPop .3s var(--ease-spring) both}
+ .metric{animation:riseIn .38s var(--ease-out) both}
+ .metric:nth-child(2){animation-delay:.04s}.metric:nth-child(3){animation-delay:.08s}.metric:nth-child(4){animation-delay:.12s}.metric:nth-child(5){animation-delay:.16s}
+ .chart-fill{transition:width .7s var(--ease-out)}
+ .bar i{animation:barGrow .9s .2s var(--ease-out) both;transform-origin:left}
+ .avatar{transition:transform .35s var(--ease-spring),box-shadow .25s}
+ .avatar:hover{transform:rotate(-7deg) scale(1.07);box-shadow:0 8px 25px #8b7cff44}
+ .calendar-cell{transition:transform var(--motion-fast) var(--ease-out),border-color var(--motion-fast),background var(--motion-fast)}
+ .calendar-cell:hover{transform:translateY(-2px);border-color:#596989;background:#17243a}
+}
+@keyframes appFade{from{opacity:0}to{opacity:1}}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes previewIn{from{opacity:0;transform:translateY(18px) rotate(3deg) scale(.97)}to{opacity:1;transform:translateY(0) rotate(1deg) scale(1)}}
+@keyframes taskIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes taskDone{50%{transform:scale(.985);background:#15312f}to{transform:scale(1)}}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes navPop{from{transform:scale(.94)}to{transform:scale(1)}}
+@keyframes iconPop{from{transform:scale(.7) rotate(-12deg)}to{transform:scale(1) rotate(0)}}
+@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
