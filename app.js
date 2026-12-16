@@ -12,9 +12,15 @@ const { body, validationResult } = require("express-validator");
 if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required. Set it in the environment before starting the server.");
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required. Configure a PostgreSQL connection string.");
 
+// Neon URLs commonly include sslmode=require. The pg driver now handles
+// TLS explicitly below, so remove sslmode to avoid its legacy-mode warning.
+const databaseUrl = new URL(process.env.DATABASE_URL);
+databaseUrl.searchParams.delete("sslmode");
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.PGSSL === "disable" ? false : (process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : undefined),
+  connectionString: databaseUrl.toString(),
+  // Validate the server certificate in production; local CI can opt out with PGSSL=disable.
+  ssl: process.env.PGSSL === "disable" ? false : (process.env.NODE_ENV === "production" ? { rejectUnauthorized: true } : undefined),
   max: Number(process.env.PGPOOL_MAX || 10),
   connectionTimeoutMillis: 10000,
   idleTimeoutMillis: 30000
