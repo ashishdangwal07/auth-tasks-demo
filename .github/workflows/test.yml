@@ -1,10 +1,12 @@
 name: Test
 
-on:
+"on":
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   test:
@@ -24,25 +26,43 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22"
           cache: npm
-      - run: npm ci
+
+      - name: Install locked dependencies
+        run: npm ci
+
       - name: Run npm security audit (report only)
         shell: bash
         run: |
           npm audit --json > npm-audit-report.json || true
-          node -e 'const r=require("./npm-audit-report.json"); console.log("AUDIT SUMMARY:", JSON.stringify(r.metadata?.vulnerabilities ?? {}, null, 2)); for (const [n,v] of Object.entries(r.vulnerabilities ?? {})) console.log(n + " | " + v.severity + " | direct=" + v.isDirect + " | fix=" + JSON.stringify(v.fixAvailable));'
+          node <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync("npm-audit-report.json", "utf8"));
+          console.log("AUDIT SUMMARY:");
+          console.log(JSON.stringify(report.metadata?.vulnerabilities ?? {}, null, 2));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(`${name} | ${item.severity} | direct=${item.isDirect} | fix=${JSON.stringify(item.fixAvailable)}`);
+          }
+          NODE
+
       - name: Upload npm audit report
-        if: always() && hashFiles("npm-audit-report.json") != ''
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: npm-audit-report
           path: npm-audit-report.json
+          if-no-files-found: ignore
           retention-days: 7
-      - run: npm test
+
+      - name: Run tests
+        run: npm test
         env:
           NODE_ENV: test
           JWT_SECRET: test_secret
