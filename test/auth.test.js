@@ -60,6 +60,22 @@ describe("JWT Auth API", () => {
     expect(res.body).to.have.property("token");
   });
 
+  it("restores a signed-in session from the HttpOnly refresh cookie", async () => {
+    const agent = request.agent(app);
+    const username = unique("persistent");
+    const email = `${username}@example.com`;
+    await agent.post("/auth/register").send({ username, email, password: "123456" });
+    const login = await agent.post("/auth/login").send({ email, password: "123456" });
+    expect(login.status).to.equal(200);
+    expect(login.headers["set-cookie"].some(cookie => cookie.includes("taskflow_refresh=") && cookie.includes("HttpOnly"))).to.equal(true);
+    const restored = await agent.post("/auth/refresh");
+    expect(restored.status).to.equal(200);
+    expect(restored.body).to.have.property("token");
+    const profile = await agent.get("/auth/profile").set("Authorization", "Bearer " + restored.body.token);
+    expect(profile.status).to.equal(200);
+    expect(profile.body.email).to.equal(email);
+  });
+
   it("rejects login with a wrong password", async () => {
     const username = unique("wrong-password");
     const email = `${username}@example.com`;
