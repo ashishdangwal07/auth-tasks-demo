@@ -64,7 +64,7 @@ describe("JWT Auth API", function () {
 
   it("restores a signed-in session from the HttpOnly refresh cookie", async () => {
     const agent = request.agent(app);
-    const username = unique("persistent");
+    const username = unique("p");
     const email = `${username}@example.com`;
     const registration = await request(app).post("/auth/register").send({ username, email, password: "123456" });
     expect(registration.status, JSON.stringify(registration.body)).to.equal(200);
