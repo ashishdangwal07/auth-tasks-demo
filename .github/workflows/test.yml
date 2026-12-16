@@ -30,6 +30,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Run npm security audit (report only)
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node -e 'const r=require("./npm-audit-report.json"); console.log("AUDIT SUMMARY:", JSON.stringify(r.metadata?.vulnerabilities ?? {}, null, 2)); for (const [n,v] of Object.entries(r.vulnerabilities ?? {})) console.log(n + " | " + v.severity + " | direct=" + v.isDirect + " | fix=" + JSON.stringify(v.fixAvailable));'
+      - name: Upload npm audit report
+        if: always() && hashFiles("npm-audit-report.json") != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit-report.json
+          retention-days: 7
       - run: npm test
         env:
           NODE_ENV: test
